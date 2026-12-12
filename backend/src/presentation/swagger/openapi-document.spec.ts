@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { loadOpenApiDocument } from './openapi-document';
 
 describe('loadOpenApiDocument', () => {
-  it('loads the repository contract docs/openapi.yaml', () => {
+  it('loads the repository contract docs/openapi.yaml [happy path]', () => {
     const document = loadOpenApiDocument();
     expect(document.info.title).toBe('Insignia Crypto Wallet API');
     expect(Object.keys(document.paths)).toEqual(
@@ -19,20 +19,20 @@ describe('loadOpenApiDocument', () => {
     );
   });
 
-  it('uses the first candidate that exists', () => {
+  it('uses the first candidate that exists [edge case]', () => {
     const dir = mkdtempSync(join(tmpdir(), 'openapi-'));
     const file = join(dir, 'openapi.yaml');
     writeFileSync(file, 'openapi: 3.0.3\ninfo: { title: Temp, version: "1" }\npaths: {}\n');
     expect(loadOpenApiDocument([join(dir, 'missing.yaml'), file]).info.title).toBe('Temp');
   });
 
-  it('throws a clear error when no candidate exists', () => {
+  it('throws a clear error when no candidate exists [unhappy path]', () => {
     expect(() => loadOpenApiDocument(['/nowhere/openapi.yaml'])).toThrow(
       'docs/openapi.yaml not found',
     );
   });
 
-  it('throws when the file is not an OpenAPI document', () => {
+  it('throws when the file is not an OpenAPI document [unhappy path]', () => {
     const dir = mkdtempSync(join(tmpdir(), 'openapi-'));
     const file = join(dir, 'openapi.yaml');
     writeFileSync(file, 'hello: world\n');

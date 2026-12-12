@@ -3,7 +3,7 @@ import { readSeedOptions, seedAdmin, SeedUserDelegate } from './seed';
 
 describe('seed', () => {
   describe('readSeedOptions', () => {
-    it('reads admin credentials and bcrypt rounds from the environment', () => {
+    it('reads admin credentials and bcrypt rounds from the environment [happy path]', () => {
       expect(
         readSeedOptions({
           ADMIN_USERNAME: ' admin ',
@@ -13,24 +13,24 @@ describe('seed', () => {
       ).toEqual({ username: 'admin', password: 'secret-pass', bcryptRounds: 12 });
     });
 
-    it('defaults BCRYPT_ROUNDS to 10', () => {
+    it('defaults BCRYPT_ROUNDS to 10 [edge case]', () => {
       expect(
         readSeedOptions({ ADMIN_USERNAME: 'admin', ADMIN_PASSWORD: 'secret-pass' }).bcryptRounds,
       ).toBe(10);
     });
 
-    it('rejects a missing ADMIN_USERNAME', () => {
+    it('rejects a missing ADMIN_USERNAME [unhappy path]', () => {
       expect(() => readSeedOptions({ ADMIN_PASSWORD: 'secret-pass' })).toThrow('ADMIN_USERNAME');
     });
 
-    it('rejects a missing or short ADMIN_PASSWORD', () => {
+    it('rejects a missing or short ADMIN_PASSWORD [unhappy path]', () => {
       expect(() => readSeedOptions({ ADMIN_USERNAME: 'admin' })).toThrow('ADMIN_PASSWORD');
       expect(() => readSeedOptions({ ADMIN_USERNAME: 'admin', ADMIN_PASSWORD: 'short' })).toThrow(
         'ADMIN_PASSWORD',
       );
     });
 
-    it('rejects a non-integer BCRYPT_ROUNDS', () => {
+    it('rejects a non-integer BCRYPT_ROUNDS [unhappy path]', () => {
       expect(() =>
         readSeedOptions({
           ADMIN_USERNAME: 'admin',
@@ -42,7 +42,7 @@ describe('seed', () => {
   });
 
   describe('seedAdmin', () => {
-    it('upserts the admin with role ADMIN and a hashed password', async () => {
+    it('upserts the admin with role ADMIN and a hashed password [happy path]', async () => {
       const upsert = jest
         .fn()
         .mockResolvedValue({ id: 'id-1', username: 'admin', role: Role.ADMIN });
@@ -64,7 +64,7 @@ describe('seed', () => {
       expect(admin.role).toBe(Role.ADMIN);
     });
 
-    it('propagates database errors', async () => {
+    it('propagates database errors [unhappy path]', async () => {
       const users: SeedUserDelegate = { upsert: jest.fn().mockRejectedValue(new Error('db down')) };
       await expect(
         seedAdmin(users, { username: 'admin', password: 'secret-pass', bcryptRounds: 4 }, () =>

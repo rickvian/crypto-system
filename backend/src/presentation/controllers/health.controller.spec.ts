@@ -21,13 +21,13 @@ describe('HealthController', () => {
     await app.close();
   });
 
-  it('GET /health returns 200 when the database is reachable', async () => {
+  it('GET /health returns 200 when the database is reachable [happy path]', async () => {
     healthProbe.isHealthy.mockResolvedValueOnce(true);
     const res = await request(app.getHttpServer()).get('/health').expect(200);
     expect(res.body).toEqual({ status: 'ok', database: 'up' });
   });
 
-  it('GET /health returns 503 when the database is unreachable', async () => {
+  it('GET /health returns 503 when the database is unreachable [unhappy path]', async () => {
     healthProbe.isHealthy.mockResolvedValueOnce(false);
     const res = await request(app.getHttpServer()).get('/health').expect(503);
     expect(res.body).toEqual({

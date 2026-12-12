@@ -36,7 +36,7 @@ describe('configureApp', () => {
   });
 
   describe('global ValidationPipe', () => {
-    it('accepts a valid body and transforms it into the DTO class', async () => {
+    it('accepts a valid body and transforms it into the DTO class [happy path]', async () => {
       const res = await request(app.getHttpServer())
         .post('/echo')
         .send({ name: 'alice', amount: 10 })
@@ -44,7 +44,7 @@ describe('configureApp', () => {
       expect(res.body).toEqual({ isDto: true, body: { name: 'alice', amount: 10 } });
     });
 
-    it('rejects unknown properties with 400 (forbidNonWhitelisted)', async () => {
+    it('rejects unknown properties with 400 (forbidNonWhitelisted) [unhappy path]', async () => {
       const res = await request(app.getHttpServer())
         .post('/echo')
         .send({ name: 'alice', amount: 10, role: 'ADMIN' })
@@ -52,7 +52,7 @@ describe('configureApp', () => {
       expect(res.body.message).toEqual(['property role should not exist']);
     });
 
-    it('rejects invalid values with 400', async () => {
+    it('rejects invalid values with 400 [unhappy path]', async () => {
       const res = await request(app.getHttpServer())
         .post('/echo')
         .send({ name: 'alice', amount: -5 })
@@ -60,13 +60,13 @@ describe('configureApp', () => {
       expect(res.body.message).toEqual(['amount must be a positive number']);
     });
 
-    it('rejects a missing body field with 400', async () => {
+    it('rejects a missing body field with 400 [unhappy path]', async () => {
       await request(app.getHttpServer()).post('/echo').send({ amount: 1 }).expect(400);
     });
   });
 
   describe('CORS', () => {
-    it('allows a configured dashboard origin', async () => {
+    it('allows a configured dashboard origin [happy path]', async () => {
       const res = await request(app.getHttpServer())
         .options('/echo')
         .set('Origin', 'https://dashboard.example.com')
@@ -77,7 +77,7 @@ describe('configureApp', () => {
       expect(res.headers['access-control-allow-headers']).toBe('Content-Type,Authorization');
     });
 
-    it('does not allow an unknown origin', async () => {
+    it('does not allow an unknown origin [unhappy path]', async () => {
       const res = await request(app.getHttpServer())
         .options('/echo')
         .set('Origin', 'https://evil.example.com')
@@ -87,12 +87,12 @@ describe('configureApp', () => {
   });
 
   describe('Swagger UI', () => {
-    it('serves Swagger UI at /api/docs', async () => {
+    it('serves Swagger UI at /api/docs [happy path]', async () => {
       const res = await request(app.getHttpServer()).get('/api/docs').redirects(1).expect(200);
       expect(res.text).toContain('swagger-ui');
     });
 
-    it('serves the docs/openapi.yaml contract as JSON at /api/docs-json', async () => {
+    it('serves the docs/openapi.yaml contract as JSON at /api/docs-json [happy path]', async () => {
       const res = await request(app.getHttpServer()).get('/api/docs-json').expect(200);
       expect(res.body.info.title).toBe('Insignia Crypto Wallet API');
       expect(res.body.components.securitySchemes.BearerAuth).toMatchObject({
@@ -104,7 +104,7 @@ describe('configureApp', () => {
   });
 
   describe('parseCorsOrigins', () => {
-    it('splits, trims, and drops empty entries', () => {
+    it('splits, trims, and drops empty entries [edge case]', () => {
       expect(parseCorsOrigins(' http://a.test , ,http://b.test ')).toEqual([
         'http://a.test',
         'http://b.test',
