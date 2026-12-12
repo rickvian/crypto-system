@@ -56,7 +56,7 @@ Error bodies always use the NestJS shape `{ statusCode, message, error }` (key o
 | 2.8 | [unhappy path] | `json -X POST $API/auth/login -d '{"username":"admin","password":""}'` | 400 |
 | 2.9 | [unhappy path] | `json -X POST $API/auth/login -d '{"username":"admin","password":"admin12345","remember":true}'` | 400 `["property remember should not exist"]` |
 | 2.10 | [edge case] | `json -X POST $API/auth/login -d '{"username":" admin ","password":"admin12345"}'` | 200 (username trimmed, as on POST /user) |
-| 2.11 | [edge case] | Login with a password longer than 72 UTF-8 bytes | 401 (bcrypt would ignore the extra bytes, so long inputs are refused before comparing) |
+| 2.11 | [edge case] | `json -X POST $API/auth/login -d "{\"username\":\"erin\",\"password\":\"$(printf 'é%.0s' {1..36})a\"}"` | 401 (73 UTF-8 bytes refused before bcrypt compares, avoiding silent truncation) |
 
 Save tokens for the next sections:
 
@@ -80,7 +80,7 @@ USER_TOKEN=$(curl -s -H 'Content-Type: application/json' -X POST $API/user -d '{
 | 3.9 | [unhappy path] | Wrong algorithm: `node -e "console.log(require('jsonwebtoken').sign({sub:'x'}, process.env.JWT_SECRET, {algorithm:'HS512'}))"` (run in backend/ after `set -a; . ./.env`), send as Bearer | 401 (verification is pinned to HS256) |
 | 3.10 | [unhappy path] | alg none: `H=$(printf '{"alg":"none"}' \| base64 \| tr '+/' '-_' \| tr -d '=\n'); P=$(printf '{"sub":"x"}' \| base64 \| tr '+/' '-_' \| tr -d '=\n'); curl -s $API/auth/me -H "Authorization: Bearer $H.$P."` | 401 |
 | 3.11 | [edge case] | Expired: set `JWT_EXPIRES_IN=5s` in .env, restart, log in, wait 6 seconds, call 3.1 with that token | 401 (restore `JWT_EXPIRES_IN=24h` afterwards) |
-| 3.12 | [edge case] | Deleted user: register `temp`, keep its token, run `psql postgresql://wallet:wallet@localhost:5432/wallet -c "DELETE FROM users WHERE username='temp'"`, call /auth/me with the token | 401, never 500 |
+| 3.12 | [edge case] | Deleted user: register `temp`, keep its token, run `docker compose exec db psql -U wallet -d wallet -c "DELETE FROM users WHERE username='temp';"` (or local `psql postgresql://wallet:wallet@localhost:5432/wallet -c "DELETE FROM users WHERE username='temp';"`), then call /auth/me with the token | 401, never 500 |
 
 ## 4. JWT issuance and verification
 
