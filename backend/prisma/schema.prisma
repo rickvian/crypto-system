@@ -1,0 +1,67 @@
+// Prisma schema for the Insignia crypto wallet (docs/TDD.md 7.1).
+// CHECK constraints cannot be expressed here; they live in the hand-written
+// migration prisma/migrations/0001_init/migration.sql.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+
+  @@map("user_role")
+}
+
+enum TransactionType {
+  TOPUP
+  TRANSFER
+
+  @@map("transaction_type")
+}
+
+/// A wallet user. Each user has exactly one wallet, so the balance lives here.
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  username     String   @unique @db.VarChar(64)
+  /// bcrypt hash; null when the user registered through POST /user without a password.
+  passwordHash String?  @map("password_hash") @db.VarChar(72)
+  role         Role     @default(USER)
+  /// DECIMAL(24,8): 16 integer digits and 8 decimals. CHECK (balance >= 0) in SQL.
+  balance      Decimal  @default(0) @db.Decimal(24, 8)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sentTransactions     Transaction[] @relation("SentTransactions")
+  receivedTransactions Transaction[] @relation("ReceivedTransactions")
+
+  @@map("users")
+}
+
+/// Ledger row for every topup and transfer.
+model Transaction {
+  id         String          @id @default(uuid()) @db.Uuid
+  type       TransactionType
+  /// DECIMAL(24,8). CHECK (amount > 0) in SQL.
+  amount     Decimal         @db.Decimal(24, 8)
+  /// Null for TOPUP; required and different from toUserId for TRANSFER (row-shape CHECK in SQL).
+  fromUserId String?         @map("from_user_id") @db.Uuid
+  toUserId   String          @map("to_user_id") @db.Uuid
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  fromUser User? @relation("SentTransactions", fields: [fromUserId], references: [id], onDelete: Restrict)
+  toUser   User  @relation("ReceivedTransactions", fields: [toUserId], references: [id], onDelete: Restrict)
+
+  /// Top transactions per user (debit side) and top users aggregation.
+  @@index([fromUserId, amount(sort: Desc)], map: "transactions_from_user_id_amount_idx")
+  /// Top transactions per user (credit side, TRANSFER rows only).
+  @@index([toUserId, type, amount(sort: Desc)], map: "transactions_to_user_id_type_amount_idx")
+  /// Admin list with stable pagination and date filters.
+  @@index([createdAt(sort: Desc), id(sort: Desc)], map: "transactions_created_at_id_idx")
+  @@map("transactions")
+}
