@@ -1,5 +1,6 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
+import { DomainExceptionFilter } from './presentation/filters/domain-exception.filter';
 import { loadOpenApiDocument } from './presentation/swagger/openapi-document';
 
 /** Swagger UI path (docs/TDD.md 7.2.2). The raw JSON contract is served at /api/docs-json. */
@@ -38,6 +39,7 @@ export function parseCorsOrigins(corsOrigin: string): string[] {
  */
 export function configureApp(app: INestApplication, options: AppSetupOptions): void {
   app.useGlobalPipes(createValidationPipe());
+  app.useGlobalFilters(new DomainExceptionFilter());
   app.enableCors({
     origin: parseCorsOrigins(options.corsOrigin),
     methods: ['GET', 'POST', 'OPTIONS'],
