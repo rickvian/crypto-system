@@ -21,7 +21,7 @@ Official brief (read-only, outside the repo): /workspace/coach/insignia-assignme
 | [docs/diagrams/index.mdx](docs/diagrams/index.mdx) | Mermaid diagrams (C4, layers, ERD, sequences) |
 | [docs/DEVELOPMENT_PLAYBOOK.md](docs/DEVELOPMENT_PLAYBOOK.md) | Five phases, tasks, verification approach |
 | [docs/STANDARDS.md](docs/STANDARDS.md) | Coding, architecture, industry-standard defaults, commit and testing rules |
-| [docs/guidelines/](docs/guidelines/) | Per-area commit review checklists (`backend.md`, `database.md`, `frontend.md`, `testing.md`) |
+| [docs/guidelines/](docs/guidelines/) | Per-area commit review checklists (`backend.md`, `database.md`, `frontend.md`, `testing.md`, `git-branching.md`) |
 | backend/ | NestJS API (domain, application, infrastructure, presentation, config) |
 | frontend/ | React dashboard (Phase 5, not created yet) |
 
@@ -39,6 +39,7 @@ After every commit, any agent or reviewer must inspect the change against the de
 2. [docs/guidelines/database.md](docs/guidelines/database.md) - Database review checks (schema, migrations, constraints, indexes, Prisma models).
 3. [docs/guidelines/frontend.md](docs/guidelines/frontend.md) - Frontend review checks (components, state, API integration, auth flow, charts, pagination).
 4. [docs/guidelines/testing.md](docs/guidelines/testing.md) - Testing review checks (`[happy path]`/`[unhappy path]`/`[edge case]` naming, broader integration-style tests, coverage).
+5. [docs/guidelines/git-branching.md](docs/guidelines/git-branching.md) - Branching and pull request rules (one `phase-N-short-name` branch per phase, no commits on `main`, open and retain a PR into `main` until Erick confirms).
 
 ### Commit Review Rule
 After each commit, consult the relevant guideline document(s) above and verify every applicable check passes before moving on to the next commit or task.
