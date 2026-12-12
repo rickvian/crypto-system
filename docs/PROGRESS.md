@@ -2,13 +2,14 @@
 
 Living status for the Insignia Full-Stack take-home ("Tech Test_FS_OKTOBER 2024"). Update this file at the end of every phase (see [DEVELOPMENT_PLAYBOOK.md](./DEVELOPMENT_PLAYBOOK.md) section 1).
 
-Last updated: 12 Dec 2026, 17:15 (UTC+7, Asia/Jakarta)
+Last updated: 12 Dec 2026, 17:35 (UTC+7, Asia/Jakarta)
 
 ## Phase status
 
 | Phase | Scope | Status |
 |---|---|---|
 | Phase 1 | Foundation and database | Done (awaiting Erick's review) |
+| Phase 1A | Guideline Compliance Audit | Done (awaiting Erick's review) |
 | Phase 2 | Auth and users | Not Started |
 | Phase 3 | Wallet operations | Not Started |
 | Phase 4 | Transaction queries and admin views | Not Started |
@@ -71,6 +72,47 @@ ed1c045 feat(foundation): add GET /health readiness endpoint with tests and cont
 - NestJS 11 (CommonJS) instead of NestJS 12: 12 is ESM-only with Vitest and oxlint defaults, while the plan calls for Jest and ESLint. Prisma 6 (prisma-client-js) for the same stability reason. See STANDARDS.md section 8.
 - Unknown request fields return 400 on all endpoints, including the six Stoplight endpoints (forbidNonWhitelisted).
 - GET /health added as an Operations endpoint (documented in openapi.yaml and TDD 7.2.1).
+
+## Phase 1A - Guideline Compliance Audit (Done, awaiting Erick's review)
+
+Retroactive audit of all Phase 1 backend code (commits d88b061 through ed1c045, plus a74acc4 and 99084a4) against docs/guidelines/backend.md, database.md, frontend.md (no frontend code exists yet, so not applicable), testing.md, and the Review Guidelines and Commit Review Rule in AGENTS.md. Audited with a real PostgreSQL 17 instance: `prisma migrate deploy` applies cleanly, `prisma migrate diff` reports no drift, and running the seed twice leaves one admin row.
+
+**Result: 9 findings (1 decoupling, 0 database, 6 test naming, 2 other). All resolved.**
+
+### Findings
+
+| ID | Category | File | Violation | Status |
+|---|---|---|---|---|
+| A1 | Layer decoupling | backend/src/infrastructure/prisma/prisma.service.ts | PrismaService served the DATABASE_HEALTH_PROBE port only structurally; it did not declare `implements DatabaseHealthProbe`, so the adapter-to-port link was not checked by the compiler (backend.md 1.3 and 1.5). | Resolved in c4925ca |
+| B1 | Test naming | backend/src/config/env.validation.spec.ts | 18 tests had no [happy path], [unhappy path], or [edge case] label (testing.md 1). | Resolved in a1f95bf |
+| B2 | Test naming | backend/src/app.setup.spec.ts | 9 tests without labels. | Resolved in a1f95bf |
+| B3 | Test naming | backend/prisma/seed.spec.ts | 7 tests without labels. | Resolved in a1f95bf |
+| B4 | Test naming | backend/src/presentation/swagger/openapi-document.spec.ts | 4 tests without labels. | Resolved in a1f95bf |
+| B5 | Test naming | backend/src/infrastructure/prisma/prisma.service.spec.ts | 3 tests without labels. | Resolved in a1f95bf |
+| B6 | Test naming | backend/src/presentation/controllers/health.controller.spec.ts | 2 tests without labels. | Resolved in a1f95bf |
+| C1 | Other (testing) | backend/prisma/seed.spec.ts | No test for the 72-UTF-8-byte password limit, the 64-character username limit, or BCRYPT_ROUNDS bounds in readSeedOptions; no edge case test for seed idempotency (testing.md 1, 2, 3 and database.md 5); the only seedAdmin test asserted mock call arguments instead of an observable outcome. | Resolved in b115540 |
+| C2 | Other (testing) | backend/src/presentation/controllers/health.controller.spec.ts | GET /health had a happy path and an unhappy path test but no [edge case] test (testing.md 3). | Resolved in ec8d359 |
+
+### Checked with no violation
+- **Decoupling:** zero @prisma/client or PrismaService imports in src/presentation, src/application, or src/domain; HealthController depends only on the DATABASE_HEALTH_PROBE port; domain entities and DomainError have no NestJS, Prisma, or HTTP imports; dependencies point inward.
+- **Database:** schema.prisma and 0001_init match (types, enums, @map names, indexes, RESTRICT foreign keys); CHECK constraints for balance, amount, non-blank username, and row shape are present; every foreign key is covered by an index; indexes match docs/TDD.md 7.1.2.1; no queries exist yet, so no N+1, pagination, or locking issues; the seed is idempotent.
+- **Other:** zero en or em dashes in the repository; TypeScript strict mode and no-explicit-any enforced; ValidationPipe is global with whitelist, forbidNonWhitelisted, and transform.
+
+### Observation (not a guideline breach, not changed)
+- `package.json#prisma` (the seed command) prints a Prisma 7 deprecation warning. Migrating to `prisma.config.ts` belongs to a later dependency upgrade.
+
+### Verification
+- npm run build: 0 TypeScript errors. npm run lint: 0 problems. npm test: 6 suites, 51 tests passing (43 existing, all now labelled, plus 8 new).
+- Every `it(...)` in backend/src and backend/prisma carries a label.
+
+### Commits
+```
+c4925ca refactor(infrastructure): declare PrismaService as the DatabaseHealthProbe adapter
+a1f95bf test(backend): label every existing test with happy path, unhappy path, or edge case
+b115540 test(seed): cover password byte limit, bounds, bcrypt hash, and idempotent upsert
+ec8d359 test(health): add recovery edge case after a 503 response
+```
+(plus the docs commit that records this section)
 
 ## Next steps (Phase 2 - Auth and users), after Erick's go-ahead
 1. Domain: UserRepository port, UsernameTakenError, InvalidCredentialsError.
