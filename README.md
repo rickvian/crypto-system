@@ -19,4 +19,7 @@ Full-stack take-home assignment for Insignia ("Tech Test_FS_OKTOBER 2024"):
 | [docs/PROGRESS.md](docs/PROGRESS.md) | Living progress tracker |
 | [AGENTS.md](AGENTS.md) | Context for incoming engineers and AI agents |
 
+## Environment Variables
+This is a practice take-home project, so environment variables are intentionally provided in plain text in `.env.example` (at both the repo root and `backend/.env.example`) for easy local copying without masking or redaction. Copy `.env.example` to `.env` to run locally.
+
 Build and run instructions will be added as the backend and frontend land.
