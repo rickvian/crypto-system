@@ -1,5 +1,8 @@
-import { Controller, Get, HttpCode, ServiceUnavailableException } from '@nestjs/common';
-import { PrismaService } from '../../infrastructure/prisma/prisma.service';
+import { Controller, Get, HttpCode, Inject, ServiceUnavailableException } from '@nestjs/common';
+import {
+  DATABASE_HEALTH_PROBE,
+  DatabaseHealthProbe,
+} from '../../application/ports/database-health-probe.port';
 
 export interface HealthResponse {
   status: 'ok';
@@ -12,12 +15,15 @@ export interface HealthResponse {
  */
 @Controller('health')
 export class HealthController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(DATABASE_HEALTH_PROBE)
+    private readonly healthProbe: DatabaseHealthProbe,
+  ) {}
 
   @Get()
   @HttpCode(200)
   async check(): Promise<HealthResponse> {
-    if (!(await this.prisma.isHealthy())) {
+    if (!(await this.healthProbe.isHealthy())) {
       throw new ServiceUnavailableException({
         statusCode: 503,
         message: 'Database unavailable',

@@ -2,7 +2,7 @@
 
 Living status for the Insignia Full-Stack take-home ("Tech Test_FS_OKTOBER 2024"). Update this file at the end of every phase (see [DEVELOPMENT_PLAYBOOK.md](./DEVELOPMENT_PLAYBOOK.md) section 1).
 
-Last updated: 12 Dec 2026, 17:06 (UTC+7, Asia/Jakarta)
+Last updated: 12 Dec 2026, 17:15 (UTC+7, Asia/Jakarta)
 
 ## Phase status
 
@@ -29,7 +29,7 @@ Last updated: 12 Dec 2026, 17:06 (UTC+7, Asia/Jakarta)
   9. Transactions table aborts stale requests with AbortController (Phase 5).
   10. bcrypt cost from BCRYPT_ROUNDS (default 10, 12 for production); used by the seed now.
   11. Global ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }) wired in Phase 1.
-- Redocly CLI lint: 0 errors (2 accepted warnings: localhost server URL, /health has no 4xx response).
+- Redocly CLI lint: 0 errors (3 accepted warnings: localhost server URL, /health has no 4xx response, proprietary license has no URL).
 - Stoplight export with example values saved to [reference/stoplight-Assignment.yml](./reference/stoplight-Assignment.yml).
 
 ### Built
@@ -43,7 +43,7 @@ Last updated: 12 Dec 2026, 17:06 (UTC+7, Asia/Jakarta)
 ### Verification
 - npx prisma validate and npx prisma generate: pass.
 - npm run build: 0 TypeScript errors. npm run lint: 0 problems.
-- npm test: 6 suites, 38 tests passing (env validation, seed, PrismaService, ValidationPipe/CORS/Swagger setup, OpenAPI loader, health controller).
+- npm test: 6 suites, 43 tests passing (env validation including whitespace/zero-TTL/CORS/72-byte UTF-8 edge cases, seed, PrismaService, ValidationPipe/CORS/Swagger setup, OpenAPI loader, health controller).
 - Boot smoke test against a real database: GET /health 200 { status: ok, database: up }; /api/docs 200; /api/docs-json lists all 11 paths; a 31-character JWT_SECRET stops startup.
 
 ### Commits
