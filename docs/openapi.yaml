@@ -106,7 +106,7 @@ paths:
                   type: string
                   minLength: 8
                   maxLength: 72
-                  description: "[Extension] Optional password. When provided it is hashed with bcrypt and enables POST /auth/login for this user. When omitted, the request behaves exactly as specified by Stoplight."
+                  description: "[Extension] Optional password (8 characters to 72 UTF-8 bytes, the bcrypt input limit; null is rejected). When provided it is hashed with bcrypt and enables POST /auth/login for this user. When omitted, the request behaves exactly as specified by Stoplight."
             examples:
               example:
                 value:
@@ -676,9 +676,11 @@ components:
         username:
           type: string
           minLength: 1
+          description: Leading and trailing whitespace is trimmed, as on POST /user.
         password:
           type: string
           minLength: 1
+          description: A password longer than 72 UTF-8 bytes can never match a stored bcrypt hash and returns 401.
 
     UserProfile:
       type: object
