@@ -1,0 +1,24 @@
+sequenceDiagram
+    actor Client
+    participant Guard as JwtAuthGuard
+    participant Controller as WalletController
+    participant UseCase as TopupUseCase
+    participant DB as PostgreSQL
+    Client->>Controller: POST /topup { amount }, Authorization
+    Controller->>Guard: Verify JWT (HS256 only), expiry, and that sub user exists
+    alt Missing, invalid, or expired JWT, non-Bearer scheme, or deleted user
+        Guard-->>Client: 401 User token not valid
+    else Valid token
+        Controller->>Controller: Validate amount (0 < amount < 10000000, max 8 decimals)
+        alt Invalid amount
+            Controller-->>Client: 400 Invalid topup amount
+        else Valid amount
+            Controller->>UseCase: topup(userId, amount)
+            UseCase->>DB: BEGIN
+            UseCase->>DB: UPDATE users SET balance = balance + amount WHERE id = userId
+            UseCase->>DB: INSERT transactions (TOPUP, from_user_id NULL, to_user_id userId)
+            UseCase->>DB: COMMIT
+            UseCase-->>Controller: done
+            Controller-->>Client: 204 No Content
+        end
+    end

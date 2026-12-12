@@ -1,0 +1,5 @@
+flowchart TD
+    walletUser[Wallet user or API client] -->|Register, balance, topup, transfer, reports| system[Insignia Crypto Wallet System]
+    admin[Administrator] -->|Log in, browse transactions, view charts| system
+    reviewer[Reviewer] -->|Read API contract| swagger[Swagger UI at /api/docs]
+    swagger --> system

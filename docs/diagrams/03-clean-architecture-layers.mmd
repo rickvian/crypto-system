@@ -1,0 +1,7 @@
+flowchart LR
+  Client[React dashboard or API client] --> P[Presentation<br/>Controllers, DTOs, JwtAuthGuard, RolesGuard, Filters]
+  P --> A[Application<br/>Use cases and services]
+  A --> D[Domain<br/>Entities, repository ports, domain errors]
+  I[Infrastructure<br/>Prisma repositories, Prisma client, bcrypt, JWT signing with @nestjs/jwt] -. implements ports .-> D
+  A -. calls ports .-> I
+  I --> DB[(PostgreSQL)]

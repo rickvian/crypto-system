@@ -1,0 +1,749 @@
+openapi: 3.0.3
+info:
+  title: Insignia Crypto Wallet API
+  version: 1.0.0
+  description: |
+    REST API for the Insignia crypto wallet backend (Node.js, NestJS, PostgreSQL, Prisma) and the React admin dashboard.
+
+    ## Source of truth
+
+    The six endpoints tagged with "Spec" are taken verbatim from the Insignia Stoplight documentation
+    ("Insignia - Offline assignment"): paths, methods, the Authorization header, request and response
+    property names, types, and status codes (200, 201, 204, 400, 401, 404, 409). The Stoplight export
+    (docs/reference/stoplight-Assignment.yml) includes example values, and the Spec examples in this file
+    reuse them (for example GET /top_users lists user890 with transacted_value 0, which is why users
+    without outbound transfers are returned with 0).
+
+    ## Extensions
+
+    The endpoints tagged with "Extensions" and marked [Extension] in their summaries are additive
+    changes that resolve the three spec gaps between the backend spec and the frontend assignment:
+
+    1. Password login: the frontend requires username and password login, while POST /user registers
+       by username only. POST /user keeps accepting { username } and accepts an optional password.
+       POST /auth/login and GET /auth/me are added.
+    2. Admin role: the dashboard is an admin dashboard, while the backend spec has no roles. A role
+       (USER or ADMIN) is added to the user, an admin is created by the Prisma seed script, and
+       admin endpoints are protected by JwtAuthGuard and RolesGuard with @Roles('ADMIN').
+    3. Paginated, searchable, filterable transactions: the backend spec has no list endpoint.
+       GET /admin/transactions is added. GET /admin/analytics/summary supplies chart aggregates.
+
+    Every extension is backward compatible. No Stoplight path, status code, or response shape changes.
+
+    ## Authentication
+
+    The token is a JSON Web Token (JWT, RFC 7519) signed with HS256 using the JWT_SECRET environment
+    variable. It carries the claims sub (user id), username, role, iat, and exp. The lifetime is set
+    by JWT_EXPIRES_IN (default 24h). POST /user returns a JWT for the new user, and each successful
+    POST /auth/login issues a new JWT. Tokens are stateless: the API verifies the signature and expiry
+    on every request and stores no token in the database.
+
+    The primary header format is the Bearer scheme from RFC 6750:
+
+    - Authorization: Bearer <token>
+
+    Stoplight describes the Authorization header only as "User token" and does not say whether a
+    "Bearer " prefix is required. As a thin compatibility fallback for automated Stoplight clients,
+    the API also accepts a raw JWT when the header value has no scheme prefix:
+
+    - Authorization: <token>
+
+    Extraction order: the Bearer scheme is tried first; the raw fallback applies only when the value
+    contains no scheme prefix. Any other scheme (for example "Basic <token>") is rejected with 401.
+    Verification is pinned to the HS256 algorithm. A missing, malformed, badly signed, or expired JWT
+    returns 401, and so does a valid JWT whose user (sub) no longer exists. The admin endpoints additionally
+    require the role claim ADMIN and return 403 otherwise.
+
+    ## Error format
+
+    Stoplight defines no error body. Errors use the standard NestJS shape:
+    { "statusCode": number, "message": string | string[], "error": string }.
+    Error responses in the Stoplight spec are documented without a body, and this file keeps them
+    that way. The Error schema is referenced only by the extension endpoints.
+
+    ## CORS
+
+    CORS is enabled for the dashboard origin configured in CORS_ORIGIN (default http://localhost:5173).
+    Allowed request headers: Content-Type, Authorization. Allowed methods: GET, POST, OPTIONS.
+
+servers:
+  - url: http://localhost:3000
+    description: Local development
+
+tags:
+  - name: Spec
+    description: Endpoints defined by the Insignia Stoplight specification, implemented verbatim.
+  - name: Extensions
+    description: Additive endpoints for the admin dashboard (login, admin role, paginated transactions, chart aggregates).
+
+paths:
+  /user:
+    post:
+      tags: [Spec]
+      operationId: post-create_user
+      security: []
+      summary: Register user
+      description: Register a new user by username. Username is to be unique for every user.
+      requestBody:
+        description: Username. [Extension] An optional password may be supplied so the user can log in to the admin dashboard.
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username]
+              properties:
+                username:
+                  type: string
+                  minLength: 1
+                  maxLength: 64
+                  description: Unique username. Leading and trailing whitespace is trimmed.
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 72
+                  description: "[Extension] Optional password. When provided it is hashed with bcrypt and enables POST /auth/login for this user. When omitted, the request behaves exactly as specified by Stoplight."
+            examples:
+              example:
+                value:
+                  username: alice
+              with-password:
+                summary: "[Extension] Registration with a password"
+                value:
+                  username: alice
+                  password: correct-horse-battery
+      responses:
+        "201":
+          description: User's details including authentication token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    description: Signed JWT (HS256) for the new user.
+              examples:
+                example-1:
+                  value:
+                    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI3ZDFmM2MyYS01YjZlLTRjOGQtOWEwYi0xYzJkM2U0ZjVhNmIiLCJ1c2VybmFtZSI6ImFsaWNlIiwicm9sZSI6IlVTRVIiLCJpYXQiOjE3OTcwNDU2MDAsImV4cCI6MTc5NzEzMjAwMH0.c2lnbmF0dXJlLWV4YW1wbGU
+        "400":
+          description: Bad Request
+        "409":
+          description: Username already exists
+
+  /balance:
+    get:
+      tags: [Spec]
+      operationId: get-balance_read
+      summary: Balance read
+      description: Fetch the current balance based on user token
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Balance read success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  balance:
+                    type: number
+              examples:
+                example-1:
+                  summary: New user
+                  value:
+                    balance: 0
+                example-2:
+                  summary: User after topups and transfers
+                  value:
+                    balance: 1250.5
+        "401":
+          description: Unauthorized user
+
+  /topup:
+    post:
+      tags: [Spec]
+      operationId: post-balance-topup
+      summary: Balance topup
+      description: Topup  the crypto wallet balance of current user based on token. Only positive topup amounts and values < 10000000 are to be allowed.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount:
+                  type: number
+                  minimum: 0
+                  exclusiveMinimum: true
+                  maximum: 10000000
+                  exclusiveMaximum: true
+                  description: Must be greater than 0 and less than 10000000, with at most 8 decimal places (stored as DECIMAL(24,8)).
+            examples:
+              example-1:
+                value:
+                  amount: 1000
+      responses:
+        "204":
+          description: Topup successful
+        "400":
+          description: Invalid topup amount
+        "401":
+          description: User token not valid
+
+  /transfer:
+    post:
+      tags: [Spec]
+      operationId: post-transfer
+      summary: Transfer
+      description: |
+        Transfer balance from one user to another. Wallet balance to be always >= 0.
+
+        The balance should be deducted from the user whose account the transfer is being initiated and added to the user identified by "to_username" in the request body.
+
+        Implementation rules: amount must be a positive number with at most 8 decimal places (otherwise 400). A transfer to the caller's own username (self-transfer) is rejected with 400 Bad Request.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to_username, amount]
+              properties:
+                to_username:
+                  type: string
+                  minLength: 1
+                amount:
+                  type: number
+                  minimum: 0
+                  exclusiveMinimum: true
+                  description: Positive amount with at most 8 decimal places.
+            examples:
+              example-1:
+                value:
+                  to_username: username
+                  amount: 100
+      responses:
+        "204":
+          description: Transfer success
+        "400":
+          description: Insufficient balance
+        "401":
+          description: Unauthorized
+        "404":
+          description: Destination user not found
+
+  /top_transactions_per_user:
+    get:
+      tags: [Spec]
+      operationId: get-top_transactions_per_user
+      summary: Top transactions for user
+      description: |
+        Return the top 10 transactions by value for the user. The response should include both credits (transfers to the user) and debits (transfers from the user). Transaction value should be considered irrespective of the direction of transfer (credit and debit).
+
+        Response to be sorted on the absolute value of the transactions in descending order. Debit transactions to be returned as negative values.
+
+        In case of user with no transactions, a successful response with an empty list of transactions is to be returned.
+
+        Implementation rules:
+        - Included rows: TRANSFER rows only. Transfers received by the user are credits (positive amount) and transfers sent by the user are debits (negative amount). Topups are excluded, because the spec defines credits and debits as transfers.
+        - username: the counterparty of the transfer. For a debit it is the recipient (to_username). For a credit it is the sender.
+        - Ordering: ABS(amount) DESC, then created_at DESC, then id DESC as deterministic tie-breakers. Limited to 10 rows.
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 10
+                items:
+                  type: object
+                  properties:
+                    username:
+                      type: string
+                    amount:
+                      type: number
+              examples:
+                example-1:
+                  summary: Credits and debits sorted by absolute value
+                  value:
+                    - username: user123
+                      amount: 100
+                    - username: user456
+                      amount: -80
+                example-2:
+                  summary: User with no transactions
+                  value: []
+        "401":
+          description: Unauthorized
+
+  /top_users:
+    get:
+      tags: [Spec]
+      operationId: get-top_users
+      summary: List overall top transacting users by value
+      description: |
+        Return the list of top 10 users by value of transfers. The transfer value should consider only outbound transfers done by a particular user (debits). The transfer value per user should be the total aggregated value.
+
+        Implementation rules:
+        - Only TRANSFER transactions sent by the user are aggregated. Topups and received transfers are excluded.
+        - transacted_value is the positive sum of the user's outbound transfer amounts: COALESCE(SUM(amount), 0) over users with role USER LEFT JOIN their outbound TRANSFER rows.
+        - Users with no outbound transfers are included with transacted_value 0, matching the Stoplight example (user890). The seeded admin account is excluded.
+        - Ordering: transacted_value DESC, then username ASC as a deterministic tie-breaker. Limited to 10 rows.
+        - Any authenticated user may call this endpoint, because the spec requires a user token and defines no admin role.
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Top users
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 10
+                items:
+                  type: object
+                  properties:
+                    username:
+                      type: string
+                    transacted_value:
+                      type: number
+                      description: Total aggregated value of all the debit transactions for the user.
+              examples:
+                example-1:
+                  value:
+                    - username: user1234
+                      transacted_value: 10000
+                    - username: user4567
+                      transacted_value: 8000
+                    - username: user890
+                      transacted_value: 0
+        "401":
+          description: Unauthorized
+
+  /auth/login:
+    post:
+      tags: [Extensions]
+      operationId: ext-auth-login
+      security: []
+      summary: "[Extension] Log in with username and password"
+      description: |
+        [Extension] Resolves spec gap 1 (password login). Verifies the username and bcrypt password hash,
+        then issues a signed JWT (HS256) with the claims sub, username, role, iat, and exp.
+        Users registered through POST /user without a password cannot log in with a password and receive 401.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+            examples:
+              admin:
+                value:
+                  username: admin
+                  password: Admin123!
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+              examples:
+                success:
+                  value:
+                    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI3ZDFmM2MyYS01YjZlLTRjOGQtOWEwYi0xYzJkM2U0ZjVhNmIiLCJ1c2VybmFtZSI6ImFkbWluIiwicm9sZSI6IkFETUlOIiwiaWF0IjoxNzk3MDQ1NjAwLCJleHAiOjE3OTcxMzIwMDB9.c2lnbmF0dXJlLWV4YW1wbGU
+                    user:
+                      id: 7d1f3c2a-5b6e-4c8d-9a0b-1c2d3e4f5a6b
+                      username: admin
+                      role: ADMIN
+        "400":
+          description: Missing or invalid username or password field
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /auth/me:
+    get:
+      tags: [Extensions]
+      operationId: ext-auth-me
+      summary: "[Extension] Get the authenticated user"
+      description: "[Extension] Returns the user that owns the token. The dashboard uses it to restore a session and to check the admin role."
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+              examples:
+                success:
+                  value:
+                    id: 7d1f3c2a-5b6e-4c8d-9a0b-1c2d3e4f5a6b
+                    username: admin
+                    role: ADMIN
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /admin/transactions:
+    get:
+      tags: [Extensions]
+      operationId: ext-admin-list-transactions
+      summary: "[Extension] List all transactions (paginated, searchable, filterable)"
+      description: |
+        [Extension] Resolves spec gaps 2 and 3. Returns every user's transactions for the admin dashboard table.
+        Requires an authenticated user with role ADMIN (JwtAuthGuard and RolesGuard with @Roles('ADMIN')).
+
+        - page: 1-based page number, default 1.
+        - limit: page size, default 10, maximum 100.
+        - search: case-insensitive partial match on the sender username or the recipient username.
+        - type: TOPUP or TRANSFER.
+        - fromDate, toDate: inclusive ISO 8601 bounds on created_at. A date-only toDate covers the whole day.
+        - sortBy: createdAt (default), amount, or type.
+        - sortOrder: desc (default) or asc. id is always the final tie-breaker so pagination is stable.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 64
+        - name: type
+          in: query
+          schema:
+            $ref: "#/components/schemas/TransactionType"
+        - name: fromDate
+          in: query
+          schema:
+            type: string
+          example: "2026-12-01"
+        - name: toDate
+          in: query
+          schema:
+            type: string
+          example: "2026-12-12"
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [createdAt, amount, type]
+            default: createdAt
+        - name: sortOrder
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+      responses:
+        "200":
+          description: Paginated transactions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedTransactions"
+              examples:
+                success:
+                  value:
+                    data:
+                      - id: 0b7c9e1a-2d3f-4a5b-8c6d-7e8f9a0b1c2d
+                        type: TRANSFER
+                        amount: 25
+                        fromUsername: alice
+                        toUsername: bob
+                        createdAt: "2026-12-12T03:15:00.000Z"
+                      - id: 1c8d0f2b-3e4a-4b6c-9d7e-8f9a0b1c2d3e
+                        type: TOPUP
+                        amount: 100.5
+                        fromUsername: null
+                        toUsername: alice
+                        createdAt: "2026-12-12T02:00:00.000Z"
+                    meta:
+                      page: 1
+                      limit: 10
+                      total: 2
+                      totalPages: 1
+        "400":
+          description: Invalid query parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Authenticated user is not an admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /admin/analytics/summary:
+    get:
+      tags: [Extensions]
+      operationId: ext-admin-analytics-summary
+      summary: "[Extension] Chart aggregates for the admin dashboard"
+      description: |
+        [Extension] Supplies the dashboard KPI cards and charts in one request: totals, daily transaction
+        volume, and breakdown by transaction type. The top users chart calls the Spec endpoint GET /top_users
+        directly, so this summary has no top users field.
+
+        dailyVolume contains exactly one entry per UTC day in the window (days entries, oldest first,
+        ending today). Days with no transactions are zero-filled (topupVolume 0, transferVolume 0, count 0).
+        Requires role ADMIN.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: days
+          in: query
+          description: Number of days in the daily volume series, ending today (UTC).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 365
+            default: 30
+      responses:
+        "200":
+          description: Analytics summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsSummary"
+              examples:
+                success:
+                  value:
+                    totals:
+                      users: 4
+                      transactions: 12
+                      topupVolume: 2500
+                      transferVolume: 1320.5
+                    dailyVolume:
+                      - date: "2026-12-11"
+                        topupVolume: 1000
+                        transferVolume: 300
+                        count: 4
+                      - date: "2026-12-12"
+                        topupVolume: 1500
+                        transferVolume: 1020.5
+                        count: 8
+                    typeBreakdown:
+                      - type: TOPUP
+                        count: 5
+                        volume: 2500
+                      - type: TRANSFER
+                        count: 7
+                        volume: 1320.5
+        "400":
+          description: Invalid days parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Authenticated user is not an admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT returned by POST /user or POST /auth/login, sent as Authorization: Bearer <token> (RFC 6750).
+        A raw JWT with no scheme prefix is also accepted as a compatibility fallback; any other scheme returns 401.
+        Verification is pinned to HS256.
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        statusCode:
+          type: integer
+        message:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+        error:
+          type: string
+      example:
+        statusCode: 401
+        message: Unauthorized
+        error: Unauthorized
+
+    Role:
+      type: string
+      enum: [USER, ADMIN]
+      default: USER
+
+    TransactionType:
+      type: string
+      enum: [TOPUP, TRANSFER]
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        role:
+          $ref: "#/components/schemas/Role"
+
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          description: Signed JWT (HS256) for the logged-in user.
+        user:
+          $ref: "#/components/schemas/UserProfile"
+
+    AdminTransaction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: "#/components/schemas/TransactionType"
+        amount:
+          type: number
+          description: Positive transaction amount.
+        fromUsername:
+          type: string
+          nullable: true
+          description: Sender username. Null for topups.
+        toUsername:
+          type: string
+          description: Recipient username. For a topup this is the user who topped up.
+        createdAt:
+          type: string
+          format: date-time
+
+    PaginationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+
+    PaginatedTransactions:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminTransaction"
+        meta:
+          $ref: "#/components/schemas/PaginationMeta"
+
+    AnalyticsSummary:
+      type: object
+      properties:
+        totals:
+          type: object
+          properties:
+            users:
+              type: integer
+            transactions:
+              type: integer
+            topupVolume:
+              type: number
+            transferVolume:
+              type: number
+        dailyVolume:
+          type: array
+          description: One entry per UTC day in the window, oldest first. Empty days are zero-filled.
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+                format: date
+              topupVolume:
+                type: number
+              transferVolume:
+                type: number
+              count:
+                type: integer
+        typeBreakdown:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                $ref: "#/components/schemas/TransactionType"
+              count:
+                type: integer
+              volume:
+                type: number
