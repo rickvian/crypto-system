@@ -24,8 +24,13 @@ export default tseslint.config(
     },
   },
   {
-    // Jest matchers such as expect.any() are typed as any by design.
+    // Tests read untyped HTTP response bodies (supertest) and Jest matchers typed as any.
     files: ['**/*.spec.ts'],
-    rules: { '@typescript-eslint/no-unsafe-assignment': 'off', '@typescript-eslint/unbound-method': 'off' },
+    rules: {
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unsafe-argument': 'off',
+      '@typescript-eslint/no-unsafe-member-access': 'off',
+      '@typescript-eslint/unbound-method': 'off',
+    },
   },
 );
