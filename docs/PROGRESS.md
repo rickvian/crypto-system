@@ -2,7 +2,7 @@
 
 Living status for the Insignia Full-Stack take-home ("Tech Test_FS_OKTOBER 2024"). Update this file at the end of every phase (see [DEVELOPMENT_PLAYBOOK.md](./DEVELOPMENT_PLAYBOOK.md) section 1).
 
-Last updated: 12 Dec 2026, 13:55 (UTC+7, Asia/Jakarta)
+Last updated: 12 Dec 2026, 17:06 (UTC+7, Asia/Jakarta)
 
 ## Phase status
 
@@ -82,3 +82,6 @@ ed1c045 feat(foundation): add GET /health readiness endpoint with tests and cont
 
 ## External blocker
 - Railway trial expired: pick the Free or Hobby plan at https://railway.com/account/billing before the live Postgres and API can be deployed. This is the only human action needed; local work continues without it.
+
+## Repository
+- Chosen GitHub repository name: `crypto-system` (recorded locally; not created or pushed yet).
