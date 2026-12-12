@@ -31,8 +31,10 @@ export function readSeedOptions(env: NodeJS.ProcessEnv): SeedAdminOptions {
   if (!username || username.length > 64) {
     throw new Error('ADMIN_USERNAME is required (1-64 characters)');
   }
-  if (!password || password.length < 8 || password.length > 72) {
-    throw new Error('ADMIN_PASSWORD is required (8-72 characters)');
+  if (!password || password.length < 8 || Buffer.byteLength(password, 'utf8') > 72) {
+    throw new Error(
+      'ADMIN_PASSWORD is required (at least 8 characters and at most 72 UTF-8 bytes)',
+    );
   }
   if (!Number.isInteger(bcryptRounds) || bcryptRounds < 4 || bcryptRounds > 15) {
     throw new Error('BCRYPT_ROUNDS must be an integer between 4 and 15');

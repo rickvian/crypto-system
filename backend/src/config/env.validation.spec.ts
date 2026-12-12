@@ -91,6 +91,32 @@ describe('validateEnv', () => {
       expect(() => validateEnv({ ...validEnv(), PORT: '70000' })).toThrow(/PORT/);
     });
 
+    it('rejects a whitespace-only JWT_SECRET', () => {
+      expect(() =>
+        validateEnv({ ...validEnv(), JWT_SECRET: ' '.repeat(MIN_JWT_SECRET_LENGTH) }),
+      ).toThrow('JWT_SECRET must be at least 32 characters');
+    });
+
+    it('rejects a whitespace-only ADMIN_USERNAME', () => {
+      expect(() => validateEnv({ ...validEnv(), ADMIN_USERNAME: '   ' })).toThrow(/ADMIN_USERNAME/);
+    });
+
+    it('rejects zero-duration JWT_EXPIRES_IN values', () => {
+      expect(() => validateEnv({ ...validEnv(), JWT_EXPIRES_IN: '0' })).toThrow(/JWT_EXPIRES_IN/);
+      expect(() => validateEnv({ ...validEnv(), JWT_EXPIRES_IN: '0h' })).toThrow(/JWT_EXPIRES_IN/);
+    });
+
+    it('rejects blank or comma-only CORS_ORIGIN values', () => {
+      expect(() => validateEnv({ ...validEnv(), CORS_ORIGIN: '   ' })).toThrow(/CORS_ORIGIN/);
+      expect(() => validateEnv({ ...validEnv(), CORS_ORIGIN: ',,,' })).toThrow(/CORS_ORIGIN/);
+    });
+
+    it('rejects an ADMIN_PASSWORD exceeding 72 UTF-8 bytes', () => {
+      expect(() => validateEnv({ ...validEnv(), ADMIN_PASSWORD: '🔐'.repeat(19) })).toThrow(
+        /72 UTF-8 bytes/,
+      );
+    });
+
     it('lists every invalid variable in one error', () => {
       expect(() => validateEnv({})).toThrow(/DATABASE_URL[\s\S]*JWT_SECRET/);
     });
