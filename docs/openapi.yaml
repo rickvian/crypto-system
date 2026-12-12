@@ -2,6 +2,8 @@ openapi: 3.0.3
 info:
   title: Insignia Crypto Wallet API
   version: 1.0.0
+  license:
+    name: Proprietary (take-home assignment)
   description: |
     REST API for the Insignia crypto wallet backend (Node.js, NestJS, PostgreSQL, Prisma) and the React admin dashboard.
 
@@ -75,6 +77,8 @@ tags:
     description: Endpoints defined by the Insignia Stoplight specification, implemented verbatim.
   - name: Extensions
     description: Additive endpoints for the admin dashboard (login, admin role, paginated transactions, chart aggregates).
+  - name: Operations
+    description: Operational endpoints (health check) that are not part of the business API.
 
 paths:
   /user:
@@ -588,6 +592,39 @@ paths:
                 $ref: "#/components/schemas/Error"
         "403":
           description: Authenticated user is not an admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /health:
+    get:
+      tags: [Operations]
+      operationId: ops-health
+      security: []
+      summary: Health check
+      description: Liveness and readiness probe. Returns 503 when PostgreSQL is unreachable.
+      responses:
+        "200":
+          description: API and database are up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+                  database:
+                    type: string
+                    enum: [up]
+              examples:
+                success:
+                  value:
+                    status: ok
+                    database: up
+        "503":
+          description: Database unavailable
           content:
             application/json:
               schema:

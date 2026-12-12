@@ -203,6 +203,7 @@ REST over HTTPS with JSON bodies. Protected endpoints read a JWT from the Author
 | [Extension] Current user | GET /auth/me | None | 200 { id, username, role } | 401 | Token; read-only |
 | [Extension] Paginated transactions | GET /admin/transactions | Query: page, limit, search, type, fromDate, toDate, sortBy, sortOrder | 200 { data[], meta { page, limit, total, totalPages } } | 400, 401, 403 | Token with role ADMIN; read-only |
 | [Extension] Chart summary | GET /admin/analytics/summary | Query: days (default 30) | 200 { totals, dailyVolume[], typeBreakdown[] } | 400, 401, 403 | Token with role ADMIN; read-only |
+| [Operations] Health check | GET /health | None | 200 { status, database } | 503 | Public; read-only |
 
 Report semantics that Stoplight leaves open, documented in openapi.yaml:
 
