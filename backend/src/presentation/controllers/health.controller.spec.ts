@@ -36,4 +36,11 @@ describe('HealthController', () => {
       error: 'Service Unavailable',
     });
   });
+
+  it('GET /health recovers to 200 after an earlier 503 [edge case]', async () => {
+    healthProbe.isHealthy.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    await request(app.getHttpServer()).get('/health').expect(503);
+    const res = await request(app.getHttpServer()).get('/health').expect(200);
+    expect(res.body).toEqual({ status: 'ok', database: 'up' });
+  });
 });
