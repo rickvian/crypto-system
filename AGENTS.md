@@ -53,4 +53,5 @@ npm ci
 npx prisma migrate deploy && npx prisma db seed
 npm run start:dev                # http://localhost:3000/health, Swagger UI at /api/docs
 npm test                         # unit tests
+npm run test:integration         # real PostgreSQL (throwaway database per suite)
 ```

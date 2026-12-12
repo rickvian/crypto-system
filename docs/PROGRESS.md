@@ -2,7 +2,7 @@
 
 Living status for the Insignia Full-Stack take-home ("Tech Test_FS_OKTOBER 2024"). Update this file at the end of every phase (see [DEVELOPMENT_PLAYBOOK.md](./DEVELOPMENT_PLAYBOOK.md) section 1).
 
-Last updated: 12 Dec 2026, 17:35 (UTC+7, Asia/Jakarta)
+Last updated: 12 Dec 2026, 17:59 (UTC+7, Asia/Jakarta)
 
 ## Phase status
 
@@ -10,7 +10,7 @@ Last updated: 12 Dec 2026, 17:35 (UTC+7, Asia/Jakarta)
 |---|---|---|
 | Phase 1 | Foundation and database | Done (awaiting Erick's review) |
 | Phase 1A | Guideline Compliance Audit | Done (awaiting Erick's review) |
-| Phase 2 | Auth and users | Not Started |
+| Phase 2 | Auth and users | Done (awaiting Erick's review) |
 | Phase 3 | Wallet operations | Not Started |
 | Phase 4 | Transaction queries and admin views | Not Started |
 | Phase 5 | Frontend dashboard and release | Not Started |
@@ -114,13 +114,59 @@ ec8d359 test(health): add recovery edge case after a 503 response
 ```
 (plus the docs commit that records this section)
 
-## Next steps (Phase 2 - Auth and users), after Erick's go-ahead
-1. Domain: UserRepository port, UsernameTakenError, InvalidCredentialsError.
-2. Infrastructure: PrismaUserRepository (map P2002 to UsernameTakenError), BcryptPasswordHasher (BCRYPT_ROUNDS), JwtTokenService (@nestjs/jwt, HS256, JWT_EXPIRES_IN).
-3. passport-jwt JwtStrategy: algorithms ['HS256'], custom extractor (Bearer first, raw JWT only without a scheme prefix), validate() loads the user and returns 401 when missing.
-4. JwtAuthGuard, RolesGuard, @Roles('ADMIN').
-5. Endpoints: POST /user (201 { token }, 400, 409), POST /auth/login (200 { token, user }, 400, 401), GET /auth/me (200, 401).
-6. Unit tests for use cases and guards; integration tests against a throwaway PostgreSQL database.
+## Phase 2 - Auth and users (Done, awaiting Erick's review)
+
+Branch: `phase-2-auth-users` (see [guidelines/git-branching.md](./guidelines/git-branching.md)). Manual verification steps: [checklists/phase-2-checklist.md](./checklists/phase-2-checklist.md).
+
+### Built
+- **Domain:** `UserRepository` port and `USER_REPOSITORY` token (findById, findByUsername, create); credential policy (username trimmed, 1-64 characters; password 8 characters to 72 UTF-8 bytes); errors `UsernameTakenError`, `InvalidCredentialsError`, `InvalidUserInputError`, `AuthenticatedUserNotFoundError` on the existing `DomainError` base. No NestJS, Prisma, or HTTP imports.
+- **Application:** ports `PASSWORD_HASHER` and `TOKEN_SERVICE`; `AuthenticatedUser`; use cases `RegisterUserUseCase` (USER role, balance 0, optional bcrypt password, returns `{ token }`), `LoginUseCase` (one 401 for unknown user, passwordless user, wrong password, or a password over 72 bytes; returns `{ token, user }`), `GetCurrentUserUseCase` (`{ id, username, role }`). No Prisma or Express imports.
+- **Infrastructure:** `PrismaUserRepository implements UserRepository` (P2002 to `UsernameTakenError`; a non-UUID id returns null instead of a Prisma error), bound in the global `PrismaModule`; `BcryptPasswordHasher implements PasswordHasher` (BCRYPT_ROUNDS); `JwtTokenService implements TokenService` (@nestjs/jwt, HS256, JWT_SECRET, JWT_EXPIRES_IN where a bare number means seconds); `JwtStrategy` (passport-jwt, `algorithms: ['HS256']`, Bearer first through `ExtractJwt.fromAuthHeaderAsBearerToken()`, raw JWT only when the header has no scheme and has the compact JWT shape, `validate()` loads the user and returns 401 when it is gone).
+- **Presentation:** `RegisterUserDto` and `LoginDto` (class-validator, matching docs/openapi.yaml), `MaxUtf8Bytes` validator, global `DomainExceptionFilter` (400, 401, 409; unmapped domain errors become 500 without leaking the message), `JwtAuthGuard` (always the `{ statusCode, message, error }` 401 body), `RolesGuard` + `@Roles()` (401 without a user, 403 for a missing role), `@CurrentUser()`, `UserController` (POST /user) and `AuthController` (POST /auth/login, GET /auth/me). No Prisma imports and no business logic.
+- **Composition:** `src/modules/auth.module.ts` (JwtModule, PassportModule, hasher, token service, strategy, login and current-user use cases) and `src/modules/user.module.ts` (register use case), imported by `AppModule`.
+- **Contract:** docs/openapi.yaml now states the 72-UTF-8-byte password limit and null rejection on POST /user, and username trimming plus the over-72-byte 401 on POST /auth/login.
+- **Tests:** real-PostgreSQL integration harness (`npm run test:integration`, config in backend/test/jest-integration.json) that creates a throwaway database, applies 0001_init with `prisma migrate deploy`, runs the seed, and drops the database afterwards.
+
+### Verification
+- `npm run build`: 0 TypeScript errors. `npm run lint`: 0 problems.
+- `npm test` (unit): 12 suites, 80 tests passing (51 from Phase 1 and 1A, 29 new).
+- `npm run test:integration` (real PostgreSQL 17): 3 suites, 43 tests passing (POST /user 14, auth login and me 25, RolesGuard 4). Every throwaway database is dropped after the run.
+- Every Phase 2 commit type-checks on its own (`tsc --noEmit` per commit).
+- Boot smoke test against a migrated and seeded database: POST /user 201 and 409, POST /auth/login 200 for admin and 401 for a wrong password, GET /auth/me 200 for Bearer and raw tokens and 401 for Basic or no header, /api/docs 200.
+
+### Commits
+```
+9831099 chore(backend): add @nestjs/jwt, @nestjs/passport, and passport-jwt for auth
+b2ec097 docs(contract): document username trimming and 72-byte password rule for auth
+c16480b feat(domain): add UserRepository port, credential policy, and auth domain errors
+15b6b13 feat(application): add PasswordHasher and TokenService ports and AuthenticatedUser
+e4c972a feat(application): add register, login, and current-user use cases
+e11dc06 feat(infrastructure): add PrismaUserRepository mapping P2002 to UsernameTakenError
+bc005fc feat(infrastructure): add bcrypt password hasher and HS256 JWT token service
+57a8ccd feat(infrastructure): add HS256 JwtStrategy with Bearer-first token extractor
+65e3e68 feat(presentation): add JwtAuthGuard, RolesGuard, @Roles, and @CurrentUser
+02eb4a4 docs(guidelines): add git branching and PR workflow rules
+0f37749 feat(presentation): add global DomainExceptionFilter for 400, 401, and 409 errors
+5ca9527 feat(presentation): add register and login DTOs matching the OpenAPI contract
+8a10c95 feat(auth): add POST /user, POST /auth/login, GET /auth/me and wire Auth and User modules
+2d92de3 test(integration): add throwaway PostgreSQL harness and test:integration script
+b87ff1d test(integration): cover POST /user against real PostgreSQL
+da7d43d test(integration): cover POST /auth/login and GET /auth/me token handling
+3c5fde3 test(integration): cover RolesGuard with @Roles(ADMIN) on a probe route
+23601bb docs(checklist): add Phase 2 manual verification checklist
+```
+(plus the docs commit that records this section)
+
+### Notes for review
+- @nestjs/jwt and @nestjs/passport are pinned to 11.x: their 12.x releases are ESM-only (Nest 12 line) and fail to load in this CommonJS NestJS 11 app.
+- No admin endpoint exists until Phase 4, so the RolesGuard integration test mounts a test-only probe route with the same `JwtAuthGuard` + `RolesGuard` + `@Roles(ADMIN)` stack.
+- The role used by RolesGuard comes from the users row loaded by `JwtStrategy.validate()`, so a role change applies to existing tokens.
+- Username and password rules live in the domain policy (used by the use cases) and are mirrored by the DTO decorators for HTTP 400 messages; `config/env.validation.ts` keeps its own copy of the UTF-8 byte validator so config does not import presentation code.
+- Login does not run a dummy bcrypt compare for unknown users, so response timing can hint whether a username exists. Rate limiting and timing hardening stay post-MVP (docs/TDD.md section 4, Out of scope).
+
+## Next steps (Phase 3 - Wallet operations), after Erick's go-ahead
+1. GET /balance, POST /topup, POST /transfer with one DB transaction per balance change, SELECT ... FOR UPDATE ordered by id, and CHECK (balance >= 0).
+2. Real-PostgreSQL integration tests including concurrent transfers that never drive a balance below zero.
 
 ## External blocker
 - Railway trial expired: pick the Free or Hobby plan at https://railway.com/account/billing before the live Postgres and API can be deployed. This is the only human action needed; local work continues without it.
