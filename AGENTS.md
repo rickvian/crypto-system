@@ -21,6 +21,7 @@ Official brief (read-only, outside the repo): /workspace/coach/insignia-assignme
 | [docs/diagrams/index.mdx](docs/diagrams/index.mdx) | Mermaid diagrams (C4, layers, ERD, sequences) |
 | [docs/DEVELOPMENT_PLAYBOOK.md](docs/DEVELOPMENT_PLAYBOOK.md) | Five phases, tasks, verification approach |
 | [docs/STANDARDS.md](docs/STANDARDS.md) | Coding, architecture, industry-standard defaults, commit and testing rules |
+| [docs/guidelines/](docs/guidelines/) | Per-area commit review checklists (`backend.md`, `database.md`, `frontend.md`) |
 | backend/ | NestJS API (domain, application, infrastructure, presentation, config) |
 | frontend/ | React dashboard (Phase 5, not created yet) |
 
@@ -31,6 +32,15 @@ Official brief (read-only, outside the repo): /workspace/coach/insignia-assignme
 4. **Commit rule:** small, meaningful, reviewable Conventional Commits, one logical step each, never a big-bang commit (docs/STANDARDS.md section 5).
 5. **Tests:** happy and unhappy paths for everything; build, lint, and tests must pass before reporting (docs/STANDARDS.md sections 6-7).
 6. **Writing style:** plain hyphens "-" only in docs.
+
+## Review Guidelines
+After every commit, any agent or reviewer must inspect the change against the dedicated guideline document for each area touched:
+1. [docs/guidelines/backend.md](docs/guidelines/backend.md) - Backend review checks (endpoints, auth, validation, error handling, tests).
+2. [docs/guidelines/database.md](docs/guidelines/database.md) - Database review checks (schema, migrations, constraints, indexes, Prisma models).
+3. [docs/guidelines/frontend.md](docs/guidelines/frontend.md) - Frontend review checks (components, state, API integration, auth flow, charts, pagination).
+
+### Commit Review Rule
+After each commit, consult the relevant guideline document(s) above and verify every applicable check passes before moving on to the next commit or task.
 
 ## Quick commands (backend)
 ```bash
