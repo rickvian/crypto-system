@@ -25,17 +25,23 @@
       "json",
       "ts"
     ],
-    "rootDir": "src",
+    "rootDir": ".",
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {
       "^.+\\.(t|j)s$": "ts-jest"
     },
     "collectCoverageFrom": [
-      "**/*.(t|j)s"
+      "src/**/*.ts",
+      "prisma/**/*.ts",
+      "!**/*.spec.ts"
     ],
-    "coverageDirectory": "../coverage",
+    "coverageDirectory": "coverage",
     "testEnvironment": "node",
-    "passWithNoTests": true
+    "passWithNoTests": true,
+    "roots": [
+      "<rootDir>/src",
+      "<rootDir>/prisma"
+    ]
   },
   "dependencies": {
     "@nestjs/common": "^11.2.12",
@@ -74,5 +80,8 @@
     "@prisma/engines@6.19.3": true,
     "prisma@6.19.3": true,
     "bcrypt@6.0.0": true
+  },
+  "prisma": {
+    "seed": "ts-node --transpile-only prisma/seed.ts"
   }
 }
