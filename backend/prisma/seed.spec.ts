@@ -1,5 +1,27 @@
 import { Role } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 import { readSeedOptions, seedAdmin, SeedUserDelegate } from './seed';
+
+type FakeRow = { id: string; username: string; role: Role; hash: string };
+
+/** In-memory stand-in for the users table with upsert-by-username semantics. */
+function fakeUsers(rows: Map<string, FakeRow>): SeedUserDelegate {
+  return {
+    upsert: ({ where, update, create }) => {
+      const existing = rows.get(where.username);
+      const row: FakeRow = existing
+        ? { ...existing, role: update.role, hash: update.passwordHash }
+        : {
+            id: `id-${rows.size + 1}`,
+            username: create.username,
+            role: create.role,
+            hash: create.passwordHash,
+          };
+      rows.set(where.username, row);
+      return Promise.resolve({ id: row.id, username: row.username, role: row.role });
+    },
+  };
+}
 
 describe('seed', () => {
   describe('readSeedOptions', () => {
@@ -39,6 +61,36 @@ describe('seed', () => {
         }),
       ).toThrow('BCRYPT_ROUNDS');
     });
+    it('accepts an ADMIN_PASSWORD of exactly 72 UTF-8 bytes [edge case]', () => {
+      const password = 'a'.repeat(72);
+      expect(readSeedOptions({ ADMIN_USERNAME: 'admin', ADMIN_PASSWORD: password }).password).toBe(
+        password,
+      );
+    });
+
+    it('rejects an ADMIN_PASSWORD over 72 UTF-8 bytes even when it has fewer characters [edge case]', () => {
+      expect(() =>
+        readSeedOptions({ ADMIN_USERNAME: 'admin', ADMIN_PASSWORD: 'é'.repeat(37) }),
+      ).toThrow('72 UTF-8 bytes');
+    });
+
+    it('rejects an ADMIN_USERNAME longer than 64 characters [edge case]', () => {
+      expect(() =>
+        readSeedOptions({ ADMIN_USERNAME: 'a'.repeat(65), ADMIN_PASSWORD: 'secret-pass' }),
+      ).toThrow('ADMIN_USERNAME');
+    });
+
+    it('rejects BCRYPT_ROUNDS outside 4 to 15 [edge case]', () => {
+      for (const rounds of ['3', '16']) {
+        expect(() =>
+          readSeedOptions({
+            ADMIN_USERNAME: 'admin',
+            ADMIN_PASSWORD: 'secret-pass',
+            BCRYPT_ROUNDS: rounds,
+          }),
+        ).toThrow('BCRYPT_ROUNDS');
+      }
+    });
   });
 
   describe('seedAdmin', () => {
@@ -71,6 +123,45 @@ describe('seed', () => {
           Promise.resolve('hashed'),
         ),
       ).rejects.toThrow('db down');
+    });
+
+    it('stores a bcrypt hash that verifies against the configured password [happy path]', async () => {
+      const rows = new Map<string, FakeRow>();
+      const users = fakeUsers(rows);
+
+      await seedAdmin(users, { username: 'admin', password: 'secret-pass', bcryptRounds: 4 });
+
+      const stored = rows.get('admin');
+      expect(stored?.role).toBe(Role.ADMIN);
+      await expect(bcrypt.compare('secret-pass', stored?.hash ?? '')).resolves.toBe(true);
+    });
+
+    it('is idempotent: running twice leaves one admin row [edge case]', async () => {
+      const rows = new Map<string, FakeRow>();
+      const users = fakeUsers(rows);
+      const options = { username: 'admin', password: 'secret-pass', bcryptRounds: 4 };
+
+      const first = await seedAdmin(users, options);
+      const second = await seedAdmin(users, options);
+
+      expect(rows.size).toBe(1);
+      expect(second.id).toBe(first.id);
+    });
+
+    it('promotes an existing USER with the same username to ADMIN [edge case]', async () => {
+      const rows = new Map([
+        ['admin', { id: 'u-1', username: 'admin', role: Role.USER, hash: '' }],
+      ]);
+      const users = fakeUsers(rows);
+
+      const admin = await seedAdmin(users, {
+        username: 'admin',
+        password: 'secret-pass',
+        bcryptRounds: 4,
+      });
+
+      expect(admin).toEqual({ id: 'u-1', username: 'admin', role: Role.ADMIN });
+      expect(rows.size).toBe(1);
     });
   });
 });
