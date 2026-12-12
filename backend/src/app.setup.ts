@@ -1,8 +1,15 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
+import { loadOpenApiDocument } from './presentation/swagger/openapi-document';
+
+/** Swagger UI path (docs/TDD.md 7.2.2). The raw JSON contract is served at /api/docs-json. */
+export const SWAGGER_PATH = 'api/docs';
 
 export interface AppSetupOptions {
   /** Comma-separated list of allowed dashboard origins (CORS_ORIGIN). */
   corsOrigin: string;
+  /** Contract served by Swagger UI. Defaults to docs/openapi.yaml. */
+  openApiDocument?: OpenAPIObject;
 }
 
 /**
@@ -36,5 +43,6 @@ export function configureApp(app: INestApplication, options: AppSetupOptions): v
     methods: ['GET', 'POST', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
+  SwaggerModule.setup(SWAGGER_PATH, app, options.openApiDocument ?? loadOpenApiDocument());
   app.enableShutdownHooks();
 }

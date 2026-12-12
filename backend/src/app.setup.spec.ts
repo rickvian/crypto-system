@@ -86,6 +86,23 @@ describe('configureApp', () => {
     });
   });
 
+  describe('Swagger UI', () => {
+    it('serves Swagger UI at /api/docs', async () => {
+      const res = await request(app.getHttpServer()).get('/api/docs').redirects(1).expect(200);
+      expect(res.text).toContain('swagger-ui');
+    });
+
+    it('serves the docs/openapi.yaml contract as JSON at /api/docs-json', async () => {
+      const res = await request(app.getHttpServer()).get('/api/docs-json').expect(200);
+      expect(res.body.info.title).toBe('Insignia Crypto Wallet API');
+      expect(res.body.components.securitySchemes.BearerAuth).toMatchObject({
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+      });
+    });
+  });
+
   describe('parseCorsOrigins', () => {
     it('splits, trims, and drops empty entries', () => {
       expect(parseCorsOrigins(' http://a.test , ,http://b.test ')).toEqual([
