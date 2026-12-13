@@ -2,8 +2,12 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpStatus, Logger } from '@nest
 import { Response } from 'express';
 import { AuthenticatedUserNotFoundError } from '../../domain/errors/authenticated-user-not-found.error';
 import { DomainError } from '../../domain/errors/domain.error';
+import { InsufficientBalanceError } from '../../domain/errors/insufficient-balance.error';
+import { InvalidAmountError } from '../../domain/errors/invalid-amount.error';
 import { InvalidCredentialsError } from '../../domain/errors/invalid-credentials.error';
 import { InvalidUserInputError } from '../../domain/errors/invalid-user-input.error';
+import { RecipientNotFoundError } from '../../domain/errors/recipient-not-found.error';
+import { SelfTransferError } from '../../domain/errors/self-transfer.error';
 import { UsernameTakenError } from '../../domain/errors/username-taken.error';
 
 export interface ErrorResponseBody {
@@ -17,11 +21,16 @@ const STATUS_BY_ERROR = new Map<abstract new (...args: never[]) => DomainError, 
   [InvalidCredentialsError, HttpStatus.UNAUTHORIZED],
   [AuthenticatedUserNotFoundError, HttpStatus.UNAUTHORIZED],
   [UsernameTakenError, HttpStatus.CONFLICT],
+  [InvalidAmountError, HttpStatus.BAD_REQUEST],
+  [InsufficientBalanceError, HttpStatus.BAD_REQUEST],
+  [SelfTransferError, HttpStatus.BAD_REQUEST],
+  [RecipientNotFoundError, HttpStatus.NOT_FOUND],
 ]);
 
 const ERROR_NAMES: Partial<Record<HttpStatus, string>> = {
   [HttpStatus.BAD_REQUEST]: 'Bad Request',
   [HttpStatus.UNAUTHORIZED]: 'Unauthorized',
+  [HttpStatus.NOT_FOUND]: 'Not Found',
   [HttpStatus.CONFLICT]: 'Conflict',
 };
 
