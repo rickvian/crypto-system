@@ -50,6 +50,6 @@ cp .env.example .env            # then set JWT_SECRET (>= 32 chars) and ADMIN_PA
 docker compose up -d db          # PostgreSQL 16 on localhost:5432
 npm ci
 npx prisma migrate deploy && npx prisma db seed
-npm run start:dev                # http://localhost:3000/health, Swagger UI at /api/docs
+npm run start:dev                # http://localhost:9000/health, Swagger UI at /api/docs
 npm test                         # unit tests
 ```

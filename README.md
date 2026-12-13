@@ -68,15 +68,15 @@ npm run start:prod
 
 ## Verify the Running API
 
-Once the server is running on port `3000` (default):
+Once the server is running on port `9000` (default):
 
 - **Health check:**
   ```bash
-  curl -s http://localhost:3000/health
+  curl -s http://localhost:9000/health
   ```
   Returns `200 OK` with database connectivity status.
 - **Swagger UI (OpenAPI docs):**
-  Open `http://localhost:3000/api/docs` in your browser to inspect the full API contract served directly from [docs/openapi.yaml](docs/openapi.yaml).
+  Open `http://localhost:9000/api/docs` in your browser to inspect the full API contract served directly from [docs/openapi.yaml](docs/openapi.yaml).
 
 ## Environment Variables
 
@@ -85,7 +85,7 @@ All variables are validated at startup (see `backend/src/config/env.validation.t
 | Variable | Example / Default | Notes |
 |---|---|---|
 | `NODE_ENV` | `development` | `development`, `test`, or `production` |
-| `PORT` | `3000` | HTTP port for the NestJS API |
+| `PORT` | `9000` | HTTP port for the NestJS API |
 | `DATABASE_URL` | `postgresql://wallet:wallet@localhost:5432/wallet?schema=public` | Matches `backend/docker-compose.yml` |
 | `JWT_SECRET` | `insignia-practice-local-jwt-secret-key-2026-dev-only` | Required; minimum 32 characters (HS256) |
 | `JWT_EXPIRES_IN` | `24h` | JWT lifetime |
