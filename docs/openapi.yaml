@@ -188,7 +188,7 @@ paths:
                   exclusiveMinimum: true
                   maximum: 10000000
                   exclusiveMaximum: true
-                  description: Must be greater than 0 and less than 10000000, with at most 8 decimal places (stored as DECIMAL(24,8)).
+                  description: Must be a JSON number greater than 0 and less than 10000000, with at most 8 decimal places (stored as DECIMAL(24,8)). Strings, booleans, and null are rejected with 400.
             examples:
               example-1:
                 value:
@@ -197,7 +197,7 @@ paths:
         "204":
           description: Topup successful
         "400":
-          description: Invalid topup amount
+          description: Invalid topup amount (also returned when the resulting balance would exceed DECIMAL(24,8))
         "401":
           description: User token not valid
 
@@ -211,7 +211,12 @@ paths:
 
         The balance should be deducted from the user whose account the transfer is being initiated and added to the user identified by "to_username" in the request body.
 
-        Implementation rules: amount must be a positive number with at most 8 decimal places (otherwise 400). A transfer to the caller's own username (self-transfer) is rejected with 400 Bad Request.
+        Implementation rules:
+        - amount must be a positive JSON number with at most 8 decimal places (otherwise 400). There is no upper limit beyond the sender's balance.
+        - to_username is trimmed like POST /user usernames; a blank value is rejected with 400.
+        - Error order: 401 (token), 400 (body validation), 404 (destination user not found), 400 (self-transfer), 400 (insufficient balance).
+        - A transfer to the caller's own username (self-transfer) is rejected with 400 Bad Request.
+        - The debit, the credit, and the TRANSFER ledger row commit in one database transaction that locks both user rows (SELECT ... FOR UPDATE ordered by id), so concurrent transfers never drive a balance below 0. A failed transfer changes nothing.
       security:
         - BearerAuth: []
       requestBody:
@@ -225,6 +230,7 @@ paths:
                 to_username:
                   type: string
                   minLength: 1
+                  description: Username of the recipient. Leading and trailing whitespace is trimmed.
                 amount:
                   type: number
                   minimum: 0
@@ -239,7 +245,7 @@ paths:
         "204":
           description: Transfer success
         "400":
-          description: Insufficient balance
+          description: Insufficient balance (also returned for an invalid body or a self-transfer)
         "401":
           description: Unauthorized
         "404":

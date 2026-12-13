@@ -302,7 +302,9 @@ Backend layers: [diagrams/03-clean-architecture-layers.mmd](./diagrams/03-clean-
 ### 7.5 Deep dive
 #### 7.5.1 Business logic
 - **Topup rule:** accept only 0 < amount < 10000000 with at most 8 decimals; otherwise 400 Invalid topup amount.
-- **Transfer rule:** amount > 0 with at most 8 decimals; recipient must exist; self-transfer returns 400; sender balance must be >= amount.
+- **Transfer rule:** amount > 0 with at most 8 decimals; to_username is trimmed; recipient must exist; self-transfer returns 400; sender balance must be >= amount.
+- **Balance capacity:** a topup or transfer credit that would push a balance past the DECIMAL(24,8) maximum (9999999999999999.99999999) returns 400 instead of a database overflow error.
+- **Amount math:** amounts are parsed from the JSON number into an exact decimal string (shortest round-trip form, exponent notation expanded) and compared as integer units of 10^-8, so no floating point arithmetic touches a balance.
 - **Top transactions per user:** for each TRANSFER row involving the caller, the signed amount is +amount when the caller is the recipient and -amount when the caller is the sender. Topups are excluded. Sort by absolute value DESC and keep 10.
 - **Top users:** SELECT u.username, COALESCE(SUM(t.amount), 0) AS transacted_value FROM users u LEFT JOIN transactions t ON t.from_user_id = u.id AND t.type = 'TRANSFER' WHERE u.role = 'USER' GROUP BY u.id ORDER BY transacted_value DESC, u.username ASC LIMIT 10.
 - **Daily volume:** generate_series over the requested UTC days LEFT JOIN the aggregated ledger, so empty days return zeros.
