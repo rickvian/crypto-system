@@ -11,7 +11,7 @@ Last updated: 13 Dec 2026, 19:20 (UTC+7, Asia/Jakarta)
 | Phase 1 | Foundation and database | Done ([PR #1](https://github.com/rickvian/crypto-system/pull/1) open) |
 | Phase 1A | Guideline Compliance Audit | Done (included in [PR #1](https://github.com/rickvian/crypto-system/pull/1)) |
 | Phase 2 | Auth and users | Done ([PR #2](https://github.com/rickvian/crypto-system/pull/2) open) |
-| Phase 3 | Wallet operations | Done (pending review, PR into main open) |
+| Phase 3 | Wallet operations | Done ([PR #3](https://github.com/rickvian/crypto-system/pull/3) open, pending review) |
 | Phase 4 | Transaction queries and admin views | Not Started |
 | Phase 5 | Frontend dashboard and release | Not Started |
 
@@ -164,7 +164,7 @@ da7d43d test(integration): cover POST /auth/login and GET /auth/me token handlin
 - Username and password rules live in the domain policy (used by the use cases) and are mirrored by the DTO decorators for HTTP 400 messages; `config/env.validation.ts` keeps its own copy of the UTF-8 byte validator so config does not import presentation code.
 - Login does not run a dummy bcrypt compare for unknown users, so response timing can hint whether a username exists. Rate limiting and timing hardening stay post-MVP (docs/TDD.md section 4, Out of scope).
 
-## Phase 3 - Wallet operations (Done, pending review)
+## Phase 3 - Wallet operations (Done, PR #3 open, pending review)
 
 Branch: `phase-3-wallet-operations` (from `phase-2-auth-users` at 9ac9e0a). Manual verification steps: [checklists/phase-3-checklist.md](./checklists/phase-3-checklist.md).
 
@@ -223,4 +223,4 @@ f203339 docs(checklist): add Phase 3 wallet operations manual verification check
 - Pull requests into `main` (kept open until Erick confirms a merge):
   - Phase 1 (and 1A): [PR #1](https://github.com/rickvian/crypto-system/pull/1) from `phase-1-foundation`
   - Phase 2: [PR #2](https://github.com/rickvian/crypto-system/pull/2) from `phase-2-auth-users`
-  - Phase 3: PR from `phase-3-wallet-operations` (link added after it is opened)
+  - Phase 3: [PR #3](https://github.com/rickvian/crypto-system/pull/3) from `phase-3-wallet-operations`
