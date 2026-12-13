@@ -1,0 +1,40 @@
+   1. Technical Test for BACKEND DEVELOPER
+Assignment Link:
+https://insignia.stoplight.io/docs/insignia-offline-assignment-test/22d24e537a04f-insignia-
+offline-assignment
+
+
+   2. Technical Test for FRONTEND DEVELOPER
+Assignment Title:
+Building an Admin Dashboard with React.js
+
+   -   Description:
+          o Your task is to create a web-based admin dashboard for a cryptocurrency wallet
+              application.
+          o The dashboard should display a list of user transactions and visual representations
+              of transaction data using charts.
+          o The frontend should interact with the backend API provided in the previous
+              assignment.
+   -   Requirements:
+          o Setup the Project:
+                  ▪ Create a new React.js project or use a starter template.
+                  ▪ Set up a version control system (e.g., Git) for tracking your code changes.
+                  ▪ Install any necessary dependencies, like Axios for making API requests and
+                      a charting library (e.g., Chart.js or D3.js).
+          o Create User Login:
+                  ▪ Implement a user authentication system for the admin dashboard.
+                  ▪ Users should be able to log in using a username and password.
+          o List of Transactions:
+                  ▪ Create a page that displays a paginated list of user transactions fetched
+                      from the backend API.
+                  ▪ Provide search and filter option
+
+Test duration: max. 7 days.
+
+
+
+
+                                Kedoya Center D1, Jl. Raya Perjuangan I
+                                Kebon Jeruk, Jakarta Barat 11530
+                                www.insignia.co.id
+
