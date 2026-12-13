@@ -11,7 +11,7 @@ describe('validateEnv', () => {
   describe('happy paths', () => {
     it('accepts a valid environment and applies defaults [happy path]', () => {
       const env = validateEnv(validEnv());
-      expect(env.PORT).toBe(3000);
+      expect(env.PORT).toBe(9000);
       expect(env.JWT_EXPIRES_IN).toBe('24h');
       expect(env.BCRYPT_ROUNDS).toBe(10);
       expect(env.CORS_ORIGIN).toBe('http://localhost:5173');

@@ -19,7 +19,7 @@ Object.assign(process.env, {
   TEST_DATABASE_NAME: databaseName,
   DATABASE_URL: databaseUrl.toString(),
   NODE_ENV: 'test',
-  PORT: '3000',
+  PORT: '9000',
   JWT_SECRET: 'integration-test-jwt-secret-at-least-32-characters',
   JWT_EXPIRES_IN: '24h',
   ADMIN_USERNAME: 'it-admin',

@@ -84,7 +84,7 @@ export class EnvironmentVariables {
   @IsInt()
   @Min(1)
   @Max(65535)
-  PORT: number = 3000;
+  PORT: number = 9000;
 
   @IsString()
   @Matches(/^postgres(ql)?:\/\//, {
