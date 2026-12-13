@@ -2,16 +2,16 @@
 
 Living status for the Insignia Full-Stack take-home ("Tech Test_FS_OKTOBER 2024"). Update this file at the end of every phase (see [DEVELOPMENT_PLAYBOOK.md](./DEVELOPMENT_PLAYBOOK.md) section 1).
 
-Last updated: 12 Dec 2026, 17:59 (UTC+7, Asia/Jakarta)
+Last updated: 13 Dec 2026, 19:20 (UTC+7, Asia/Jakarta)
 
 ## Phase status
 
 | Phase | Scope | Status |
 |---|---|---|
-| Phase 1 | Foundation and database | Done (awaiting Erick's review) |
-| Phase 1A | Guideline Compliance Audit | Done (awaiting Erick's review) |
-| Phase 2 | Auth and users | Done (awaiting Erick's review) |
-| Phase 3 | Wallet operations | Not Started |
+| Phase 1 | Foundation and database | Done ([PR #1](https://github.com/rickvian/crypto-system/pull/1) open) |
+| Phase 1A | Guideline Compliance Audit | Done (included in [PR #1](https://github.com/rickvian/crypto-system/pull/1)) |
+| Phase 2 | Auth and users | Done ([PR #2](https://github.com/rickvian/crypto-system/pull/2) open) |
+| Phase 3 | Wallet operations | Done (pending review, PR into main open) |
 | Phase 4 | Transaction queries and admin views | Not Started |
 | Phase 5 | Frontend dashboard and release | Not Started |
 
@@ -73,7 +73,7 @@ ed1c045 feat(foundation): add GET /health readiness endpoint with tests and cont
 - Unknown request fields return 400 on all endpoints, including the six Stoplight endpoints (forbidNonWhitelisted).
 - GET /health added as an Operations endpoint (documented in openapi.yaml and TDD 7.2.1).
 
-## Phase 1A - Guideline Compliance Audit (Done, awaiting Erick's review)
+## Phase 1A - Guideline Compliance Audit (Done)
 
 Retroactive audit of all Phase 1 backend code (commits d88b061 through ed1c045, plus a74acc4 and 99084a4) against docs/guidelines/backend.md, database.md, frontend.md (no frontend code exists yet, so not applicable), testing.md, and the Review Guidelines and Commit Review Rule in AGENTS.md. Audited with a real PostgreSQL 17 instance: `prisma migrate deploy` applies cleanly, `prisma migrate diff` reports no drift, and running the seed twice leaves one admin row.
 
@@ -114,7 +114,7 @@ ec8d359 test(health): add recovery edge case after a 503 response
 ```
 (plus the docs commit that records this section)
 
-## Phase 2 - Auth and users (Done, awaiting Erick's review)
+## Phase 2 - Auth and users (Done, PR #2 open)
 
 Branch: `phase-2-auth-users` (see [guidelines/git-branching.md](./guidelines/git-branching.md)). Manual verification steps: [checklists/phase-2-checklist.md](./checklists/phase-2-checklist.md).
 
@@ -164,12 +164,63 @@ da7d43d test(integration): cover POST /auth/login and GET /auth/me token handlin
 - Username and password rules live in the domain policy (used by the use cases) and are mirrored by the DTO decorators for HTTP 400 messages; `config/env.validation.ts` keeps its own copy of the UTF-8 byte validator so config does not import presentation code.
 - Login does not run a dummy bcrypt compare for unknown users, so response timing can hint whether a username exists. Rate limiting and timing hardening stay post-MVP (docs/TDD.md section 4, Out of scope).
 
-## Next steps (Phase 3 - Wallet operations), after Erick's go-ahead
-1. GET /balance, POST /topup, POST /transfer with one DB transaction per balance change, SELECT ... FOR UPDATE ordered by id, and CHECK (balance >= 0).
-2. Real-PostgreSQL integration tests including concurrent transfers that never drive a balance below zero.
+## Phase 3 - Wallet operations (Done, pending review)
+
+Branch: `phase-3-wallet-operations` (from `phase-2-auth-users` at 9ac9e0a). Manual verification steps: [checklists/phase-3-checklist.md](./checklists/phase-3-checklist.md).
+
+### Built
+- **Contract first:** docs/openapi.yaml and docs/TDD.md 7.5.1 now state how amounts are parsed (JSON number, at most 8 decimals, exponent notation expanded), that to_username is trimmed, the transfer error order (401, 400 body, 404, 400 self-transfer, 400 insufficient balance), and that a credit past the DECIMAL(24,8) maximum returns 400. Redocly lint: 0 errors (the same 3 accepted warnings).
+- **Domain:** `money.ts` (exact decimal strings and bigint units of 10^-8, exponent-safe parsing, JSON number mapper), `amount.policy.ts` (topup 0 < amount < 10000000, transfer amount > 0, at most 8 decimals, sufficient balance, balance capacity), errors `InvalidAmountError`, `InsufficientBalanceError`, `SelfTransferError`, `RecipientNotFoundError`, and the `WalletRepository` port with a `WalletTransactionScope` (find recipient, lock wallets in id order, credit, debit, record ledger rows). No NestJS, Prisma, or HTTP imports.
+- **Application:** `GetBalanceUseCase` (200 { balance } as a JSON number), `TopupUseCase` (lock row, capacity check, credit, TOPUP row), `TransferUseCase` (resolve recipient, self-transfer check, lock both rows in id order, sufficient-balance check under the lock, debit, credit, TRANSFER row). The business rules live here and in the domain; the adapter only does persistence.
+- **Infrastructure:** `PrismaWalletRepository` bound to `WALLET_REPOSITORY` in the global PrismaModule. One `prisma.$transaction` per balance change (maxWait 10 s, timeout 15 s), `SELECT id, balance FROM users WHERE id IN (...) ORDER BY id ASC FOR UPDATE`, atomic `increment`/`decrement` with `Prisma.Decimal`, and `toFixed()` so balances never come back in exponent notation.
+- **Presentation:** `WalletController` (GET /balance, POST /topup 204, POST /transfer 204, all behind `JwtAuthGuard`), `TopupDto` and `TransferDto`, a `@MaxDecimalPlaces` validator, and DomainExceptionFilter mappings (400 for amount, balance, and self-transfer errors; 404 for an unknown recipient). `WalletModule` is wired into `AppModule`.
+- **Tests:** in-memory WalletRepository test double (excluded from the production build) for the use-case unit tests; four real-PostgreSQL integration suites including the concurrency races.
+
+### Verification
+- `npx prisma validate`: pass (no schema or migration change in this phase).
+- `npm run build`: 0 TypeScript errors. `npm run lint`: 0 problems. Prettier check: clean.
+- `npm test` (unit): 16 suites, 153 tests passing (80 from Phase 2, 73 new).
+- `npm run test:integration` (real PostgreSQL 17): 7 suites, 101 tests passing (43 from Phase 2, 58 new: GET /balance 10, POST /topup 18, POST /transfer 26, concurrency 4). Every throwaway database is dropped afterwards.
+- Concurrency: 20 parallel transfers of 10 from a balance of 100 give exactly ten 204 and ten 400 with a final balance of 0; 25 parallel transfers of 7.5 give thirteen 204 and twelve 400 with the total conserved and the ledger sum matching; 20 interleaved A -> B and B -> A transfers all return 204 with no deadlock; 10 topups and 10 transfers in parallel end at the exact expected balance (100.0000001).
+- Mutation check: removing `FOR UPDATE` from the lock query makes 3 of the 4 concurrency tests fail, so the suite detects a missing lock.
+- Zero en or em dashes in changed files.
+
+### Commits
+```
+5f29af6 docs(contract): document wallet amount parsing, transfer error order, and balance capacity
+d8a5aa3 feat(domain): add wallet errors and WalletRepository port with ordered row locks
+9588e77 feat(domain): add exact money helpers and topup/transfer amount policy with unit tests
+de4e8dd feat(application): add get-balance, topup, and transfer use cases with in-memory port tests
+3bd03fb feat(infrastructure): add PrismaWalletRepository with id-ordered FOR UPDATE locks
+f69dd81 feat(presentation): map wallet domain errors to 400 and 404 in DomainExceptionFilter
+ddc2a8d feat(presentation): add topup and transfer DTOs with an exponent-safe decimal-places validator
+6cb650f feat(wallet): add GET /balance, POST /topup, POST /transfer and wire WalletModule
+f149ea9 test(integration): cover GET /balance against real PostgreSQL
+44699c3 test(integration): cover POST /topup amounts, boundaries, and rejections
+41f02af test(integration): cover POST /transfer happy, unhappy, and error-order paths
+65dd782 test(integration): add parallel double-spend, bidirectional, and topup-transfer races
+f203339 docs(checklist): add Phase 3 wallet operations manual verification checklist
+```
+(plus the docs commit that records this section)
+
+### Notes for review
+- class-validator's `IsNumber({ maxDecimalPlaces })` reads `String(value)` and throws a TypeError on exponent notation such as `1e-8` (a 500). The DTOs use a custom `@MaxDecimalPlaces` that counts places on the exact decimal form instead, and the domain policy repeats the check.
+- Amounts are converted from the JSON number with JavaScript's shortest round-trip string, which equals the literal the client sent for up to 15 significant digits. Larger literals are limited by JSON number precision, the accepted risk already in docs/TDD.md 7.8.
+- The recipient lookup runs before the locks (no lock needed to read an id); the sufficient-balance check runs only after both rows are locked, so it always sees committed balances.
+- Topup also locks the caller's row (instead of a bare atomic increment) so it can return 400 when a credit would overflow DECIMAL(24,8) and 401 when the user vanished mid-request.
+- Swagger UI keeps serving docs/openapi.yaml (Phase 1 decision), so the new DTOs carry class-validator decorators only, matching the Phase 2 DTOs.
+- PR into main shows Phase 1 and Phase 2 commits too, because PRs #1 and #2 are still unmerged.
+
+## Next steps (Phase 4 - Transaction queries and admin views), after Erick's go-ahead
+1. GET /top_transactions_per_user and GET /top_users with the semantics in docs/openapi.yaml.
+2. GET /admin/transactions (pagination, search, filters, sorting) and GET /admin/analytics/summary behind JwtAuthGuard + RolesGuard.
 
 ## External blocker
 - Railway trial expired: pick the Free or Hobby plan at https://railway.com/account/billing before the live Postgres and API can be deployed. This is the only human action needed; local work continues without it.
 
 ## Repository
-- Chosen GitHub repository name: `crypto-system` (recorded locally; not created or pushed yet).
+- GitHub (private): https://github.com/rickvian/crypto-system
+- Pull requests into `main` (kept open until Erick confirms a merge):
+  - Phase 1 (and 1A): [PR #1](https://github.com/rickvian/crypto-system/pull/1) from `phase-1-foundation`
+  - Phase 2: [PR #2](https://github.com/rickvian/crypto-system/pull/2) from `phase-2-auth-users`
+  - Phase 3: PR from `phase-3-wallet-operations` (link added after it is opened)
