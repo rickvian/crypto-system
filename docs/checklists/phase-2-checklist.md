@@ -10,13 +10,13 @@ cp .env.example .env                     # plain-text practice values: admin / a
 docker compose up -d db                  # PostgreSQL 16 on localhost:5432
 npm ci
 npx prisma migrate deploy && npx prisma db seed
-npm run start:dev                        # http://localhost:3000, Swagger UI at /api/docs
+npm run start:dev                        # http://localhost:9000, Swagger UI at /api/docs
 ```
 
 In a second terminal:
 
 ```bash
-export API=http://localhost:3000
+export API=http://localhost:9000
 json() { curl -s -w '  HTTP %{http_code}\n' -H 'Content-Type: application/json' "$@"; }
 ```
 
