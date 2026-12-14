@@ -36,7 +36,7 @@ How the Insignia Crypto Wallet REST API and React Admin Dashboard ("Tech Test_FS
 - Unit, integration, and OpenAPI contract tests.
 
 ### Phase 5 - Frontend dashboard and release
-- React + Vite + TypeScript + Ant Design + Axios + Chart.js (react-chartjs-2).
+- React + Vite + TypeScript + Ant Design + Axios + MUI X Charts (`@mui/x-charts` with `@mui/material`, `@emotion/react`, and `@emotion/styled` peer dependencies; only chart components are imported).
 - /login, AuthContext (only the JWT in localStorage, user in memory, GET /auth/me on reload), protected routes, forbidden screen with Sign Out, Axios Bearer and 401 interceptors.
 - Overview (KPI cards and charts from GET /admin/analytics/summary plus GET /top_users) and Transactions (server-side pagination, debounced search, filters, sorting, AbortController).
 - Frontend tests, Playwright E2E, final visual pass, README, architecture teaching brief, live deployment.

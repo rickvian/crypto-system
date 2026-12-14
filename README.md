@@ -3,7 +3,7 @@
 Full-stack take-home assignment for Insignia ("Tech Test_FS_OKTOBER 2024"):
 
 - **Backend:** Crypto wallet REST API built with Node.js, NestJS 11, TypeScript (strict), PostgreSQL 16, and Prisma 6, implementing the Insignia Stoplight specification plus additive admin dashboard endpoints.
-- **Frontend:** React admin dashboard with Ant Design, Axios, and Chart.js (planned for Phase 5).
+- **Frontend:** React admin dashboard with Ant Design, Axios, and MUI X Charts (`@mui/x-charts`, planned for Phase 5).
 
 > Status: delivered phase by phase across separate pull requests. See [docs/PROGRESS.md](docs/PROGRESS.md) for current phase status.
 

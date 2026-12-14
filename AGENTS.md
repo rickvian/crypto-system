@@ -6,7 +6,7 @@ Context for any engineer or AI agent picking up this repository. Read this file 
 Erick's (Rickvian Aldi) full-stack take-home assignment for Insignia, "Tech Test_FS_OKTOBER 2024" (maximum 7 days):
 
 - **Backend:** a crypto wallet REST API in Node.js with NestJS, PostgreSQL, and Prisma, implementing the six endpoints in the Insignia Stoplight spec: POST /user, GET /balance, POST /topup, POST /transfer, GET /top_transactions_per_user, GET /top_users. Protected endpoints take a token in the Authorization header, and a wallet balance must never drop below 0.
-- **Frontend:** a React.js admin dashboard with Ant Design, Axios, and Chart.js: username and password login, a paginated, searchable, filterable transaction list, and charts.
+- **Frontend:** a React.js admin dashboard with Ant Design, Axios, and a charting library (the brief gives Chart.js or D3.js as examples; this project uses MUI X Charts, `@mui/x-charts`): username and password login, a paginated, searchable, filterable transaction list, and charts.
 - **Evaluation:** readability and solution design, correctness, unit tests (complete test cases are a plus), good use of asynchrony, live URL (plus), clean architecture (BIG plus), frequent Git commits.
 - **Spec gaps** (password login, admin role, paginated transaction endpoint) are closed with additive extensions documented in docs/TDD.md 1.4 and marked [Extension] in docs/openapi.yaml.
 

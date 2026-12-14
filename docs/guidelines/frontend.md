@@ -16,7 +16,7 @@ Consult this checklist after every frontend commit before moving on.
 - Verify username/password login, protected route redirects for unauthenticated users, forbidden handling for non-admin users, and Sign Out clearing auth state cleanly.
 
 ## 5. Charts and Visuals
-- Confirm Chart.js (or D3.js) visualizations render accurately from live API data (including `GET /top_users` and zero-filled daily volume) and handle empty datasets cleanly.
+- Confirm MUI X Charts (`@mui/x-charts`) visualizations render accurately from live API data (including `GET /top_users` and zero-filled daily volume) and handle empty datasets cleanly.
 
 ## 6. Pagination, Search, and Filtering
 - Verify server-driven pagination (`page`, `limit`, `total`, `totalPages`), search, type/date filters, and reset-to-page-1 behavior when filter criteria change.
