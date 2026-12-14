@@ -13,7 +13,7 @@ Mode: New Project Design (greenfield). MVP scope only; extras are listed under O
 
 ## 1. Introduction
 ### 1.1 Overview
-The Insignia full-stack take-home ("Tech Test_FS_OKTOBER 2024", max 7 days) asks for a crypto wallet REST API (Node.js, NestJS, PostgreSQL, Prisma) exposing the six endpoints in the Insignia Stoplight spec, and a React.js admin dashboard (Ant Design, Axios, Chart.js) with username and password login, a paginated, searchable, filterable transaction list, and charts. Wallet balances must never drop below 0.
+The Insignia full-stack take-home ("Tech Test_FS_OKTOBER 2024", max 7 days) asks for a crypto wallet REST API (Node.js, NestJS, PostgreSQL, Prisma) exposing the six endpoints in the Insignia Stoplight spec, and a React.js admin dashboard (Ant Design, Axios, and a charting library such as Chart.js or D3.js) with username and password login, a paginated, searchable, filterable transaction list, and charts. Wallet balances must never drop below 0.
 
 ### 1.3 Problem description
 Insignia wants to see a working crypto wallet backend that follows their API documentation exactly, plus an admin dashboard that lets staff review user transactions and see transaction charts. The wallet must stay correct: balances can never go negative, including when many transfers happen at the same time.
@@ -95,7 +95,7 @@ This is a greenfield project, so there is no existing system to change. The back
 - Additive extensions: optional password on POST /user, POST /auth/login, GET /auth/me, GET /admin/transactions, GET /admin/analytics/summary, and the admin role.
 - NestJS backend in clean architecture layers, PostgreSQL through Prisma.
 - JWT authentication with @nestjs/jwt and passport-jwt (JwtAuthGuard), plus role-based access with RolesGuard and @Roles('ADMIN').
-- React + Vite + TypeScript dashboard with Ant Design, Axios, and Chart.js.
+- React + Vite + TypeScript dashboard with Ant Design, Axios, and MUI X Charts.
 - openapi.yaml with Swagger UI at /api/docs.
 - README, this TDD, and the architecture brief.
 - Backend unit and integration tests and frontend tests, covering happy and unhappy paths.
@@ -129,7 +129,7 @@ Deferred to post-MVP: real blockchain, payments, withdrawals, and reversals; ref
 | Balance safety | One DB transaction per topup or transfer; transfers lock both user rows with SELECT ... FOR UPDATE ORDER BY id; CHECK (balance >= 0) | Prevents overdraft and double spend, and avoids deadlock between opposite transfers | Transfers touching the same wallet run one at a time |
 | Auth tokens | JWT signed with HS256 through @nestjs/jwt, claims sub, username, role, iat, exp; expiry set by JWT_EXPIRES_IN (default 24h); verification pinned to algorithms ['HS256'] | Industry-standard stateless token; verified by signature without a token table | Immediate revocation before expiry needs a denylist (post-MVP); JWT_SECRET must be kept secret |
 | Spec gaps | Additive extensions listed in 1.4 | Keeps the six Stoplight endpoints unchanged | Four extra endpoints to document and test |
-| Frontend | React + Vite + TypeScript, Ant Design, Axios, React Router, Chart.js | Matches the brief; Ant Design chosen because the PDF names no UI library | Local component state plus one AuthContext is enough |
+| Frontend | React + Vite + TypeScript, Ant Design, Axios, React Router, MUI X Charts (`@mui/x-charts`) | The brief asks for a charting library (e.g., Chart.js or D3.js), so MUI X Charts is allowed. It offers a React-first declarative API and renders SVG, which is easy to assert in React Testing Library. Ant Design chosen because the PDF names no UI library | MUI X Charts needs the `@mui/material`, `@emotion/react`, and `@emotion/styled` peer dependencies, which add a second styling engine next to antd; mitigated by importing only the chart components and using antd for every UI component. Local component state plus one AuthContext is enough |
 | Deployment | Docker Compose locally; Railway for API and Postgres; Vercel or Railway for the dashboard | Live URL is a plus point; Compose is the fallback | Railway needs an active plan before a project can be created |
 
 ### 7.1 Core entities and data model
@@ -271,7 +271,7 @@ The system has three deployable parts: the React dashboard, the NestJS API (whic
 #### 7.4.1 Component inventory
 | Component | Type | Responsibility | Data owned | Scaling / availability notes |
 |---|---|---|---|---|
-| Admin Dashboard | Single-page app (React, Vite, Ant Design, Chart.js) | Login, transaction table, charts | JWT in browser localStorage | Static hosting on Vercel or Railway |
+| Admin Dashboard | Single-page app (React, Vite, Ant Design, MUI X Charts) | Login, transaction table, charts | JWT in browser localStorage | Static hosting on Vercel or Railway |
 | Wallet API | Service (NestJS, Prisma) | Six Stoplight endpoints, extensions, Swagger UI | None (stateless) | One instance is enough for the MVP |
 | PostgreSQL | Database | Users, balances, ledger | users, transactions | Local Docker Compose or Railway Postgres |
 | Seed script | Script (Prisma seed) | Creates the admin user | None | Run after migrations |
@@ -289,7 +289,7 @@ flowchart TD
 ##### 7.4.2.2 Container diagram
 ```mermaid
 flowchart TD
-    admin[Administrator browser] --> spa[Admin Dashboard<br/>React, Vite, Ant Design, Chart.js]
+    admin[Administrator browser] --> spa[Admin Dashboard<br/>React, Vite, Ant Design, MUI X Charts]
     client[Wallet user or API client] -->|HTTPS JSON, Authorization header| api[Wallet API<br/>NestJS, Prisma]
     spa -->|Axios over HTTPS, Authorization Bearer token| api
     api -->|Serves /api/docs| swagger[Swagger UI]
@@ -340,7 +340,7 @@ Backend layers: [diagrams/03-clean-architecture-layers.mmd](./diagrams/03-clean-
 - **CORS:** enabled for the dashboard origin set in CORS_ORIGIN.
 
 ### 7.6 User interface
-React + Vite + TypeScript with Ant Design (forms, table, layout), Axios, React Router, and Chart.js through react-chartjs-2.
+React + Vite + TypeScript with Ant Design (forms, table, layout), Axios, React Router, and MUI X Charts (`@mui/x-charts`, with its `@mui/material` and Emotion peer dependencies; only chart components are imported, and antd supplies all UI components).
 
 - **Routes:** /login (public), / overview and /transactions (require a logged-in admin; non-admins see a forbidden state).
 - **Axios:** a request interceptor adds Authorization: Bearer <token>; a response interceptor clears the token and redirects to /login on 401.
@@ -395,7 +395,7 @@ Every case below is a named automated test. Backend integration tests run agains
 - Login: success navigates to the dashboard; wrong credentials show an error; empty fields show validation messages.
 - Route guards: logged-out visitors are redirected to /login; non-admins see the forbidden state.
 - Transactions: table renders; pagination, search, and filters request the right query; a newer query aborts the older request so stale responses are ignored; loading, empty, and error states render.
-- Charts: render with data and handle empty data (canvas mocked).
+- Charts: render with data and handle empty data (SVG output queried in the DOM).
 - Axios: a 401 response clears the token and redirects to /login; the request interceptor sends Authorization: Bearer <token>.
 - Session: localStorage holds only the JWT; reload restores the user through GET /auth/me; Sign Out in the header and on the forbidden screen clears localStorage and redirects to /login.
 - Browser E2E: Playwright drives the real dashboard (login, search, filter, pagination, charts), as described in DEVELOPMENT_PLAYBOOK.md.
@@ -426,7 +426,8 @@ Phased delivery (small, focused commits, one phase reviewed by Erick before the 
 | RS256 (asymmetric JWT signing) | Needs a key pair to manage; HS256 with one secret is enough for a single API service |
 | HttpOnly cookie session for the dashboard | Needs same-site deployment or SameSite=None plus CSRF protection; Bearer headers are simpler across separate dashboard and API origins |
 | Required password on POST /user | Would break the Stoplight contract |
-| D3.js for charts | Chart.js covers the needed chart types with less code |
+| D3.js for charts | D3.js is a low-level building block for scales and shapes (MUI X Charts uses d3-scale and d3-shape internally), so building each chart by hand would take more code |
+| Chart.js for charts | MUI X Charts was chosen by Erick on 14 Dec 2026 for its React-first declarative API and SVG output, which React Testing Library can assert directly in the DOM |
 | Conditional UPDATE for transfers | Also correct; explicit FOR UPDATE with ordered locking is easier to explain and test |
 
 ### 8.7 Related links
