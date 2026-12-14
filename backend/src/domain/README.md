@@ -10,4 +10,4 @@ Pure business concepts and the business rules (invariants) that protect them. No
 
 Rules:
 - Domain invariants live here, in entities, value objects, and policies. Use cases call them; they never re-implement them.
-- Nothing here imports NestJS, Prisma, or Express (docs/STANDARDS.md section 3).
+- Nothing here imports NestJS, Prisma, or Express (docs/guidelines/backend.md section 1).
