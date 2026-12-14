@@ -33,13 +33,15 @@ Any deviation needs a row in TDD 8.5 (Alternatives) explaining why.
 ## 3. Clean architecture boundaries (backend/src)
 | Layer | Folder | May depend on | Must not depend on |
 |---|---|---|---|
-| Domain | domain/ (entities, repositories ports, errors) | Nothing outside domain | NestJS, Prisma, HTTP |
+| Domain | domain/ (entities, value-objects, policies, repositories ports, errors) | Nothing outside domain | NestJS, Prisma, HTTP |
 | Application | application/ (use-cases, ports) | domain | Prisma, Express, controllers |
 | Infrastructure | infrastructure/ (prisma, security) | domain, application ports, Prisma, bcrypt, JWT libs | presentation |
 | Presentation | presentation/ (controllers, dto, guards, filters) | application, domain errors | Prisma directly |
 | Config | config/ | @nestjs/config | business logic |
 
 Dependencies point inward. Use cases receive ports through NestJS dependency injection tokens so they can be unit-tested with mocks.
+
+Domain invariants (for example balance never below 0) live in domain entities, value objects, and policies, such as `Wallet.credit()` and `Wallet.debit()`. Use cases only orchestrate: load through ports, call entity methods, persist, and own the transaction boundary. Database CHECK constraints are the last line of defense.
 
 ## 4. Coding standards
 - TypeScript strict mode; no `any` in new code without a comment explaining why.
