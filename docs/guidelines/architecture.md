@@ -17,3 +17,4 @@ When an invariant moves into an entity while existing use cases still call an ol
 | 13 Dec 2026 | One database transaction per balance change, rows locked with SELECT ... FOR UPDATE in ascending id order | Accepted |
 | 14 Dec 2026 | Domain invariants live in entities, value objects, and policies (`Wallet.credit()`, `Wallet.debit()`); use cases only orchestrate | Accepted |
 | 14 Dec 2026 | Bridge-then-refactor (section 1) for use cases written before the `Wallet` entity existed | Accepted |
+| 14 Dec 2026 | Bridge closed on Phase 3: `TopupUseCase` and `TransferUseCase` call `Wallet.credit()` and `Wallet.debit()`; the amount policy assert helpers are now used only inside `Wallet` | Done |
