@@ -1,7 +1,6 @@
 flowchart LR
   Client[React dashboard or API client] --> P[Presentation<br/>Controllers, DTOs, JwtAuthGuard, RolesGuard, Filters]
-  P --> A[Application<br/>Use cases and services]
-  A --> D[Domain<br/>Entities, repository ports, domain errors]
+  P --> A[Application<br/>Use cases orchestrate: load, call entity methods, persist, transaction boundary]
+  A --> D[Domain<br/>Entities with invariants such as Wallet.credit and Wallet.debit, value objects, policies, repository ports, domain errors]
   I[Infrastructure<br/>Prisma repositories, Prisma client, bcrypt, JWT signing with @nestjs/jwt] -. implements ports .-> D
-  A -. calls ports .-> I
-  I --> DB[(PostgreSQL)]
+  I --> DB[(PostgreSQL<br/>CHECK constraints as last line of defense)]

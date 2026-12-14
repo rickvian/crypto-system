@@ -124,7 +124,8 @@ Deferred to post-MVP: real blockchain, payments, withdrawals, and reversals; ref
 ## 7. Proposed design
 | Decision | Chosen approach | Rationale | Trade-offs / consequences |
 |---|---|---|---|
-| Backend structure | NestJS clean architecture: Presentation (controllers, DTOs, guards), Application (use cases), Domain (entities, repository ports, errors), Infrastructure (Prisma repositories, bcrypt, JWT signing with @nestjs/jwt) | Clean architecture is a BIG plus in the assignment; use cases are unit-tested with mocked ports | A few more files than controller plus service |
+| Backend structure | NestJS clean architecture in four folders: Presentation (controllers, DTOs, guards, filters), Application (use cases, application ports), Domain (entities, value objects, policies, repository ports, errors), Infrastructure (Prisma repositories, bcrypt, JWT signing with @nestjs/jwt) | Clean architecture is a BIG plus in the assignment; use cases are unit-tested with mocked ports | A few more files than controller plus service |
+| Domain invariants | The Wallet entity enforces balance >= 0 and the DECIMAL(24,8) capacity in credit() and debit(), using exact Money units and the amount policy; use cases only orchestrate (load and lock, call entity methods, persist, transaction boundary) | Business rules live in one framework-free place that is unit-tested without a database | Rules are checked in code and again by the database CHECK constraints |
 | Money | DECIMAL(24,8) (16 integer digits, 8 decimals), mapped to JSON numbers by one mapper | Exact arithmetic with no float drift, and crypto-style precision for a crypto wallet | Inputs with more than 8 decimals are rejected with 400 |
 | Balance safety | One DB transaction per topup or transfer; transfers lock both user rows with SELECT ... FOR UPDATE ORDER BY id; CHECK (balance >= 0) | Prevents overdraft and double spend, and avoids deadlock between opposite transfers | Transfers touching the same wallet run one at a time |
 | Auth tokens | JWT signed with HS256 through @nestjs/jwt, claims sub, username, role, iat, exp; expiry set by JWT_EXPIRES_IN (default 24h); verification pinned to algorithms ['HS256'] | Industry-standard stateless token; verified by signature without a token table | Immediate revocation before expiry needs a denylist (post-MVP); JWT_SECRET must be kept secret |
@@ -168,6 +169,8 @@ erDiagram
 | transactions | id UUID PK; type TOPUP or TRANSFER; amount DECIMAL(24,8) with CHECK (amount > 0); from_user_id UUID nullable (null for TOPUP); to_user_id UUID; created_at TIMESTAMPTZ |
 
 CHECK constraints are written into the Prisma migration SQL by hand, because the Prisma schema cannot express them. A row-shape check keeps TOPUP rows without a sender and TRANSFER rows with a sender different from the recipient.
+
+The same invariants are enforced in code by the domain layer before any write: `Wallet.debit()` throws InsufficientBalanceError instead of letting a balance go below 0, `Wallet.credit()` throws InvalidAmountError when a balance would exceed DECIMAL(24,8), and both reject amounts that are not greater than 0 with at most 8 decimals. The database constraints remain the last line of defense.
 
 ##### 7.1.2.1 Indexes
 | Columns | Description | Sample query |
@@ -297,7 +300,7 @@ flowchart TD
     seed[Seed script] --> db
 ```
 
-Backend layers: [diagrams/03-clean-architecture-layers.mmd](./diagrams/03-clean-architecture-layers.mmd). Dependencies point inward: Application depends on repository ports in Domain, and Infrastructure implements them with Prisma.
+Backend layers: [diagrams/03-clean-architecture-layers.mmd](./diagrams/03-clean-architecture-layers.mmd). Dependencies point inward: Presentation calls Application use cases, Application calls Domain entities, policies, and repository ports, and Infrastructure implements those ports with Prisma. Domain invariants live in entities, value objects, and policies; use cases only orchestrate.
 
 ### 7.5 Deep dive
 #### 7.5.1 Business logic
@@ -314,6 +317,7 @@ Backend layers: [diagrams/03-clean-architecture-layers.mmd](./diagrams/03-clean-
 - A transfer locks both user rows with FOR UPDATE in ascending id order before reading balances. A concurrent transfer on the same row waits, then reads the committed balance.
 - Locking in ascending id order means A to B and B to A take locks in the same order, so no deadlock occurs.
 - Topup uses an atomic increment (balance = balance + amount).
+- Inside the transaction, the use case calls `Wallet.debit()` and `Wallet.credit()` on the locked balances, so the domain entity rejects an overdraft before any write.
 - CHECK (balance >= 0) is the last line of defense at the database level.
 - Two concurrent registrations with one username are resolved by the UNIQUE constraint: one 201, one 409.
 
@@ -383,6 +387,7 @@ Every case below is a named automated test. Backend integration tests run agains
 - **Double-spend test:** sender balance 100, 20 parallel transfers of 10; exactly 10 return 204, 10 return 400, final sender balance 0.
 - **Opposite transfers:** A to B and B to A run in parallel and finish without deadlock.
 - **DB constraints:** direct SQL setting a negative balance is rejected by CHECK.
+- **Domain unit tests:** Wallet credit() and debit() keep the balance >= 0 and within DECIMAL(24,8), and Money math stays exact (for example 0.1 + 0.2 = 0.3).
 - **Contract:** response status codes and shapes are asserted against openapi.yaml.
 
 **Foundation**
