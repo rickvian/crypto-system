@@ -1,9 +1,13 @@
 # Domain layer
 
-Pure business concepts with no framework or database imports.
+Pure business concepts and the business rules (invariants) that protect them. No framework or database imports.
 
-- `entities/` - plain TypeScript types for users and transactions.
+- `entities/` - `Wallet` is an entity class with behaviour: `credit()` and `debit()` enforce "balance never below 0" and the DECIMAL(24,8) capacity limit. `User` and `Transaction` are plain data types.
+- `value-objects/` - exact money helpers (`money.ts`) that compare and add amounts as bigint units of 10^-8.
+- `policies/` - stateless rules shared by entities and use cases, such as amount validation and sufficient balance checks.
 - `repositories/` - repository ports (interfaces) implemented by infrastructure.
 - `errors/` - domain errors that presentation maps to HTTP status codes.
 
-Rule: nothing here imports NestJS, Prisma, or Express (docs/STANDARDS.md section 3).
+Rules:
+- Domain invariants live here, in entities, value objects, and policies. Use cases call them; they never re-implement them.
+- Nothing here imports NestJS, Prisma, or Express (docs/guidelines/backend.md section 1).

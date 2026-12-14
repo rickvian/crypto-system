@@ -3,12 +3,21 @@
 Consult this checklist after every backend commit before moving on.
 
 ## 1. Layer Decoupling Rules
-Enforce strict clean architecture with zero logic leaks across layers:
-1. **Presentation layer (controllers, DTOs, guards, filters):** handle HTTP concerns only - request parsing, validation, response shaping, status codes, and calling application use cases or services. Zero business logic and zero database or ORM imports.
-2. **Application and domain layers (use cases, services, entities, ports):** all business logic lives here. Must never import or reference Prisma, SQL, or any ORM.
-3. **Infrastructure layer (repositories, Prisma mappers, security adapters):** database access is confined strictly to this layer. Upper layers depend only on domain or application interfaces and injection tokens (ports), never concrete Prisma types.
-4. **No layer skipping:** no cross-layer imports that bypass an intermediate layer (for example, a controller importing a repository or Prisma service directly).
-5. **Inward dependency direction:** dependencies must always point inward: `presentation -> application -> domain <- infrastructure`.
+This section is the single source of truth for clean architecture layering. docs/STANDARDS.md section 3 links here, and [architecture.md](./architecture.md) holds the bridge-then-refactor rule and the decision log.
+
+| Layer | Folder (backend/src) | Owns | May depend on | Must not contain |
+|---|---|---|---|---|
+| Presentation | presentation/ (controllers, dto, guards, filters, swagger) | HTTP parsing, DTO validation, status codes, mapping domain errors to HTTP | application, domain errors | Business rules, Prisma, SQL |
+| Application | application/ (use-cases, ports) | Orchestration: load through ports, call entity methods and policies, persist, transaction boundaries | domain | Business rules, Prisma, Express |
+| Domain | domain/ (entities, value-objects, policies, repositories, errors) | Business concepts and invariants | nothing outside domain | NestJS, Prisma, HTTP, any I/O |
+| Infrastructure | infrastructure/ (prisma, security) | Adapters that implement domain repository ports and application ports | domain, application ports, Prisma, bcrypt, JWT libs | Business rules, HTTP concerns |
+| Config | config/ | Startup env validation and typed config | @nestjs/config | Business logic |
+
+1. **Dependencies point inward:** `presentation -> application -> domain <- infrastructure`. Application calls domain ports; infrastructure implements them. Use cases receive ports through NestJS injection tokens so they can be unit-tested with fakes.
+2. **Entities enforce domain invariants:** a rule that must always hold is enforced by the entity or value object that owns the state. `Wallet.debit(amount)` throws `InsufficientBalanceError` instead of letting a balance go below 0, and `Wallet.credit(amount)` throws `InvalidAmountError` past the DECIMAL(24,8) maximum (`domain/entities/wallet.entity.ts`). Stateless rules live in `domain/policies/` (for example `parseTopupAmount`, `assertSufficientBalance`) and exact money math in `domain/value-objects/money.ts` (bigint units of 10^-8).
+3. **Use cases orchestrate only:** load and lock data through ports, call entity methods and policies for every business decision, persist the result, and own the transaction boundary. A use case may check that a recipient exists or order row locks; it never compares balances or does money arithmetic itself.
+4. **Database constraints are the last line of defense:** PostgreSQL CHECK constraints (balance >= 0, amount > 0, transaction row shape) back up the domain rules and never replace them.
+5. **No layer skipping:** no imports that bypass a layer (for example a controller importing a repository or `PrismaService`).
 
 **Reference pattern (from Phase 1):** `HealthController` was decoupled from `PrismaService` behind the `DATABASE_HEALTH_PROBE` port in `backend/src/application/ports/database-health-probe.port.ts` (commit `99084a4`), keeping `presentation/` free of Prisma imports. Follow this same port-and-adapter pattern for every new feature.
 
@@ -17,6 +26,8 @@ Enforce strict clean architecture with zero logic leaks across layers:
 - [ ] Zero `@prisma/client` or `PrismaService` imports exist in `src/presentation/`, `src/application/`, or `src/domain/`.
 - [ ] Every controller calls an application use case or port rather than a concrete repository.
 - [ ] Domain entities and errors have zero NestJS, Prisma, or HTTP framework imports.
+- [ ] Every new business rule lives in an entity, value object, or domain policy with labelled unit tests; use cases contain no balance comparisons, money arithmetic, or validation rules.
+- [ ] Any bridge follows [architecture.md](./architecture.md) section 1 and has a follow-up note in docs/PROGRESS.md.
 
 ## 2. Endpoints and API Contract
 - [ ] Verify paths, HTTP methods, status codes, headers, and response shapes match `docs/openapi.yaml` and the Stoplight spec.
