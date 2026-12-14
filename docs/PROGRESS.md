@@ -219,6 +219,11 @@ f203339 docs(checklist): add Phase 3 wallet operations manual verification check
 - Swagger UI keeps serving docs/openapi.yaml (Phase 1 decision), so the new DTOs carry class-validator decorators only, matching the Phase 2 DTOs.
 - PR into main shows Phase 1 and Phase 2 commits too, because PRs #1 and #2 are still unmerged.
 
+### Refactor - Use cases call the Wallet entity (14 Dec 2026)
+- TopupUseCase and TransferUseCase now restore a `Wallet` from each locked row and call `Wallet.credit()` / `Wallet.debit()`; they no longer call `assertSufficientBalance` or `assertWithinBalanceCapacity` directly. The bridge described in docs/guidelines/architecture.md section 1 is closed on this branch, so no Phase 3A follow-up is needed.
+- Error order (401, 400 body, 404 recipient, 400 self-transfer, 400 insufficient balance, 400 capacity), the HTTP contract, and the id-ordered SELECT ... FOR UPDATE locking are unchanged.
+- Verification: npm run build 0 errors, npm run lint 0 problems, npm test 17 suites, 160 tests (153 before plus 7 Wallet entity tests), npm run test:integration 7 suites, 101 tests against PostgreSQL 17.
+
 ## Next steps (Phase 4 - Transaction queries and admin views), after Erick's go-ahead
 1. GET /top_transactions_per_user and GET /top_users with the semantics in docs/openapi.yaml.
 2. GET /admin/transactions (pagination, search, filters, sorting) and GET /admin/analytics/summary behind JwtAuthGuard + RolesGuard.
