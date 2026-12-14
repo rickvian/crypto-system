@@ -128,7 +128,7 @@ Run these inside `backend/`:
 │   │   └── seed.ts              # Idempotent admin seeder
 │   └── src/
 │       ├── config/              # Startup env validation and typed config
-│       ├── domain/              # Entities, repository ports, domain errors
+│       ├── domain/              # Entities (Wallet invariants), value objects, policies, repository ports, errors
 │       ├── application/         # Use cases and application ports
 │       ├── infrastructure/      # Prisma adapters and security services
 │       └── presentation/        # Controllers, DTOs, guards, filters, Swagger
