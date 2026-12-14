@@ -78,6 +78,7 @@ Requested by Erick to make clean architecture layering explicit and have the dom
 - **Wallet entity** (backend/src/domain/entities/wallet.entity.ts): `Wallet.restore(userId, balance)`, `credit(amount)`, `debit(amount)`. debit throws InsufficientBalanceError instead of going below 0; credit throws InvalidAmountError past the DECIMAL(24,8) maximum; both reject amounts that are not greater than 0 with at most 8 decimals. The `User` interface is unchanged.
 - **Money and amount policy** (domain/value-objects/money.ts, domain/policies/amount.policy.ts, InsufficientBalanceError, InvalidAmountError) ported byte-identical from Phase 3, so later merges stay clean.
 - **Docs:** layer READMEs, README folder map, diagram 03 arrows (Application calls Domain ports, Infrastructure implements them), TDD 7 decision table, 7.1.2, 7.4.2, 7.5.3, 7.10, and STANDARDS.md section 3.
+- **Guidelines:** docs/guidelines/backend.md section 1 is now the single source of truth for the four layers, entity invariants, and orchestration-only use cases (STANDARDS.md section 3 links to it); new docs/guidelines/architecture.md holds the bridge-then-refactor rule and the decision log.
 - **Verification:** npm run build 0 errors, npm run lint 0 problems, npm test 9 suites, 89 tests passing (51 before).
 
 ## Phase 1A - Guideline Compliance Audit (Done, awaiting Erick's review)
