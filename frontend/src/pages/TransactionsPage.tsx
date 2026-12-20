@@ -10,6 +10,7 @@ const SEARCH_DEBOUNCE_MS = 250;
 interface TransactionsQueryState {
   page: number;
   limit: number;
+  search: string;
   type: TypeFilterValue;
   fromDate: string;
   toDate: string;
@@ -20,6 +21,7 @@ interface TransactionsQueryState {
 const INITIAL_QUERY_STATE: TransactionsQueryState = {
   page: 1,
   limit: 10,
+  search: '',
   type: 'ALL',
   fromDate: '',
   toDate: '',
@@ -29,18 +31,14 @@ const INITIAL_QUERY_STATE: TransactionsQueryState = {
 
 export function TransactionsPage() {
   const [searchInput, setSearchInput] = useState<string>('');
-  const [debouncedSearch, setDebouncedSearch] = useState<string>('');
   const [queryState, setQueryState] = useState<TransactionsQueryState>(INITIAL_QUERY_STATE);
 
   useEffect(() => {
     const trimmed = searchInput.trim();
     const timer = window.setTimeout(() => {
-      setDebouncedSearch((prev) => {
-        if (prev !== trimmed) {
-          setQueryState((state) => (state.page === 1 ? state : { ...state, page: 1 }));
-        }
-        return trimmed;
-      });
+      setQueryState((prev) =>
+        prev.search === trimmed ? prev : { ...prev, search: trimmed, page: 1 },
+      );
     }, SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
   }, [searchInput]);
@@ -48,7 +46,7 @@ export function TransactionsPage() {
   const { data, meta, loading, error, retry } = useAdminTransactions({
     page: queryState.page,
     limit: queryState.limit,
-    search: debouncedSearch || undefined,
+    search: queryState.search || undefined,
     type: queryState.type === 'ALL' ? undefined : queryState.type,
     fromDate: queryState.fromDate || undefined,
     toDate: queryState.toDate || undefined,
@@ -70,7 +68,6 @@ export function TransactionsPage() {
 
   const handleReset = () => {
     setSearchInput('');
-    setDebouncedSearch('');
     setQueryState((prev) => ({
       ...INITIAL_QUERY_STATE,
       limit: prev.limit,
