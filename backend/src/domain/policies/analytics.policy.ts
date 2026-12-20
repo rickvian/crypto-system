@@ -1,8 +1,5 @@
-import {
-  DailyVolumeRow,
-  TransactionType,
-  TypeBreakdownRow,
-} from '../repositories/transaction-query.repository';
+import { TransactionType } from '../entities/transaction.entity';
+import { DailyVolumeRow, TypeBreakdownRow } from '../repositories/transaction-query.repository';
 import { toJsonNumber } from '../value-objects/money';
 
 export interface UtcDayWindow {
@@ -27,7 +24,10 @@ export interface TypeBreakdownEntry {
   volume: number;
 }
 
-const ALL_TRANSACTION_TYPES: readonly TransactionType[] = ['TOPUP', 'TRANSFER'];
+const ALL_TRANSACTION_TYPES: readonly TransactionType[] = [
+  TransactionType.TOPUP,
+  TransactionType.TRANSFER,
+];
 
 function formatUtcDate(date: Date): string {
   const year = date.getUTCFullYear();

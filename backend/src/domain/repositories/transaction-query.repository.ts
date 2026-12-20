@@ -1,7 +1,7 @@
+import { TransactionType } from '../entities/transaction.entity';
+
 /** DI token for the TransactionQueryRepository port. Infrastructure binds it to the Prisma adapter. */
 export const TRANSACTION_QUERY_REPOSITORY = Symbol('TRANSACTION_QUERY_REPOSITORY');
-
-export type TransactionType = 'TOPUP' | 'TRANSFER';
 
 export type AdminTransactionSortBy = 'createdAt' | 'amount' | 'type';
 

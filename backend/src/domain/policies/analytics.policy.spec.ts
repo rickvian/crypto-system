@@ -1,3 +1,4 @@
+import { TransactionType } from '../entities/transaction.entity';
 import { buildUtcDayWindow, normalizeTypeBreakdown, zeroFillDailyVolume } from './analytics.policy';
 
 describe('analytics.policy', () => {
@@ -37,14 +38,16 @@ describe('analytics.policy', () => {
 
   it('normalizes typeBreakdown to always include TOPUP and TRANSFER [edge case]', () => {
     expect(normalizeTypeBreakdown([])).toEqual([
-      { type: 'TOPUP', count: 0, volume: 0 },
-      { type: 'TRANSFER', count: 0, volume: 0 },
+      { type: TransactionType.TOPUP, count: 0, volume: 0 },
+      { type: TransactionType.TRANSFER, count: 0, volume: 0 },
     ]);
     expect(
-      normalizeTypeBreakdown([{ type: 'TRANSFER', count: 3, volume: '125.25000000' }]),
+      normalizeTypeBreakdown([
+        { type: TransactionType.TRANSFER, count: 3, volume: '125.25000000' },
+      ]),
     ).toEqual([
-      { type: 'TOPUP', count: 0, volume: 0 },
-      { type: 'TRANSFER', count: 3, volume: 125.25 },
+      { type: TransactionType.TOPUP, count: 0, volume: 0 },
+      { type: TransactionType.TRANSFER, count: 3, volume: 125.25 },
     ]);
   });
 });
