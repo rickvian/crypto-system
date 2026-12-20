@@ -96,7 +96,7 @@ cd backend
 npm run build
 npm run lint
 npm test                # Jest unit tests (184 tests across 21 suites)
-npm run test:e2e        # PostgreSQL integration tests (115 tests across 9 suites; requires Postgres)
+npm run test:integration # PostgreSQL integration tests (115 tests across 9 suites; requires Postgres)
 ```
 
 ### Frontend
@@ -175,7 +175,7 @@ npm test                # Vitest + React Testing Library tests (22 tests across 
 | 2. Technical Design Document (TDD) | [docs/TDD.md](docs/TDD.md) |
 | 3. OpenAPI 3.0.3 Contract + Swagger UI | [docs/openapi.yaml](docs/openapi.yaml) and `http://localhost:9000/api/docs` |
 | 4. Full-Stack Codebase | `backend/` and `frontend/` |
-| 5. Automated Unit and Integration Tests | `backend/src/**/*.spec.ts`, `backend/test/**/*.e2e-spec.ts`, `frontend/src/**/*.test.ts(x)` |
+| 5. Automated Unit and Integration Tests | `backend/src/**/*.spec.ts`, `backend/test/**/*.int.spec.ts`, `frontend/src/**/*.test.ts(x)` |
 | 6. Architecture Teaching Brief + Diagrams | [docs/ARCHITECTURE_BRIEF.md](docs/ARCHITECTURE_BRIEF.md) and [docs/diagrams/index.mdx](docs/diagrams/index.mdx) |
 | Engineering Guidelines | [docs/guidelines/backend.md](docs/guidelines/backend.md), [docs/guidelines/frontend-react.md](docs/guidelines/frontend-react.md), [docs/guidelines/testing.md](docs/guidelines/testing.md) |
 | Progress Tracker | [docs/PROGRESS.md](docs/PROGRESS.md) |
