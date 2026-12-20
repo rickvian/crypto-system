@@ -7,7 +7,7 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { isAbortError } from '../services/http-client';
+import { extractApiErrorMessage, isAbortError } from '../services/http-client';
 import { AuthUser, LoginRequest } from '../types/api';
 import { useServices } from './services-context';
 
@@ -83,11 +83,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const login = useCallback(
     async (credentials: LoginRequest): Promise<AuthUser> => {
-      const response = await authApi.login(credentials);
-      tokenStorage.setToken(response.token);
-      setUser(response.user);
-      setStatus('authenticated');
-      return response.user;
+      try {
+        const response = await authApi.login(credentials);
+        tokenStorage.setToken(response.token);
+        setUser(response.user);
+        setStatus('authenticated');
+        return response.user;
+      } catch (error: unknown) {
+        throw new Error(extractApiErrorMessage(error, 'Invalid username or password.'));
+      }
     },
     [authApi, tokenStorage],
   );
