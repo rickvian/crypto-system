@@ -2,7 +2,7 @@
 
 Living status for the Insignia Full-Stack take-home ("Tech Test_FS_OKTOBER 2024"). Update this file at the end of every phase (see [DEVELOPMENT_PLAYBOOK.md](./DEVELOPMENT_PLAYBOOK.md) section 1).
 
-Last updated: 20 Dec 2026, 18:44 (UTC+7, Asia/Jakarta)
+Last updated: 20 Dec 2026, 18:55 (UTC+7, Asia/Jakarta)
 
 ## Phase status
 
@@ -14,7 +14,7 @@ Last updated: 20 Dec 2026, 18:44 (UTC+7, Asia/Jakarta)
 | Phase 3 | Wallet operations | Done ([PR #3](https://github.com/rickvian/crypto-system/pull/3) open) |
 | Phase 4 | Transaction queries and admin views | Done ([PR #4](https://github.com/rickvian/crypto-system/pull/4) open) |
 | Phase 4A | Frontend React guideline | Done ([PR #5](https://github.com/rickvian/crypto-system/pull/5) open) |
-| Phase 5 | Frontend dashboard and release | Not Started |
+| Phase 5 | Frontend dashboard and release | Done ([PR #6](https://github.com/rickvian/crypto-system/pull/6) open) |
 
 ## Phase 1 - Foundation and database (Done)
 
@@ -276,8 +276,24 @@ Branch: `phase-4a-frontend-react-guideline` from `phase-4-queries-admin`, [PR #5
 ```
 (plus the docs commit that records this section)
 
-## Next steps (Phase 5)
-1. Phase 5: React Admin Dashboard (Ant Design, Axios, MUI X Charts) and release, following docs/guidelines/frontend-react.md. Starts only after Erick's go-ahead.
+## Phase 5 - Frontend dashboard and release (Done)
+
+### Built
+- **frontend/** Vite + React 19 + TypeScript (strict) + Ant Design + Axios + React Router + MUI X Charts (`@mui/x-charts`) + Vitest + React Testing Library.
+- **Layered structure (`frontend/src/`):** `types/`, `services/` (`TokenStorage`, Axios `http-client` with 401 handling excluding `POST /auth/login`, `auth.api`, `reports.api`, `admin.api`), `context/` (`ServicesProvider` DI container, `AuthContext` keeping user profile in memory and hydrating via `GET /auth/me`), `hooks/` (`useAdminAnalytics`, `useAdminTransactions` with `AbortController`), `components/` (`AppLayout`, `ProtectedRoute` with non-admin 403 + Sign Out, `SummaryKpiCards`, `DailyVolumeChart`, `TypeBreakdownChart`, `TopUsersChart`, `TransactionsFilters`, `TransactionsTable` with `rowKey="id"`), and `pages/` (`LoginPage`, `OverviewPage`, `TransactionsPage`).
+- **Final deliverables:** Added `docs/ARCHITECTURE_BRIEF.md` (with Mermaid system, concurrency, and frontend diagrams plus interview Q&A) and updated root `README.md` for both backend and frontend.
+
+### Verification
+- **Frontend:** `npm run build` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm test` (4 suites, 22 tests passed; every test labelled `[happy path]`, `[unhappy path]`, or `[edge case]`).
+- **Backend:** `npm run build` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm test` (21 suites, 184 unit tests passed; 9 suites, 115 integration tests verified in Phase 4).
+
+### All 6 Assignment Deliverables Complete
+1. `README.md` (backend + frontend setup, run, test commands, seeded admin info)
+2. `docs/TDD.md` (Technical Design Document)
+3. `docs/openapi.yaml` + Swagger UI at `http://localhost:9000/api/docs`
+4. Full-stack codebase (`backend/` and `frontend/`)
+5. Automated unit and integration tests (`backend/` Jest + Supertest/Postgres, `frontend/` Vitest + RTL)
+6. `docs/ARCHITECTURE_BRIEF.md` + `docs/diagrams/` (architecture teaching brief with Mermaid diagrams)
 
 ## External blocker
 - Railway trial expired: pick the Free or Hobby plan at https://railway.com/account/billing before the live Postgres and API can be deployed. This is the only human action needed; local work continues without it.
@@ -290,3 +306,4 @@ Branch: `phase-4a-frontend-react-guideline` from `phase-4-queries-admin`, [PR #5
   - Phase 3: [PR #3](https://github.com/rickvian/crypto-system/pull/3) from `phase-3-wallet-operations`
   - Phase 4: [PR #4](https://github.com/rickvian/crypto-system/pull/4) from `phase-4-queries-admin`
   - Phase 4A: [PR #5](https://github.com/rickvian/crypto-system/pull/5) from `phase-4a-frontend-react-guideline`
+  - Phase 5: [PR #6](https://github.com/rickvian/crypto-system/pull/6) from `phase-5-frontend-dashboard`

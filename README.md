@@ -2,17 +2,17 @@
 
 Full-stack take-home assignment for Insignia ("Tech Test_FS_OKTOBER 2024"):
 
-- **Backend:** Crypto wallet REST API built with Node.js, NestJS 11, TypeScript (strict), PostgreSQL 16, and Prisma 6, implementing the Insignia Stoplight specification plus additive admin dashboard endpoints.
-- **Frontend:** React admin dashboard with Ant Design, Axios, and MUI X Charts (`@mui/x-charts`, planned for Phase 5).
+- **Backend:** Crypto wallet REST API built with Node.js, NestJS 11, TypeScript (strict), PostgreSQL 16, and Prisma 6, implementing the 6 Insignia Stoplight endpoints plus 4 additive auth and admin endpoints.
+- **Frontend:** React 19 + Vite + TypeScript admin dashboard built with Ant Design (`antd`), Axios, React Router, and MUI X Charts (`@mui/x-charts`).
 
-> Status: delivered phase by phase across separate pull requests. See [docs/PROGRESS.md](docs/PROGRESS.md) for current phase status.
+> Status: all phases (Phase 1 through Phase 5) are complete. See [docs/PROGRESS.md](docs/PROGRESS.md) for phase history and PR links.
 
 ## Prerequisites
 
 - **Node.js** 20+ and **npm**
 - **Docker** and **Docker Compose** (for the local PostgreSQL 16 container), or an existing local PostgreSQL 16+ instance
 
-## Quick Start (Backend)
+## Quick Start (Backend - Port 9000)
 
 ### 1. Install dependencies
 
@@ -25,7 +25,7 @@ npm install
 
 ### 2. Configure environment variables
 
-This is a practice take-home project, so plain-text local defaults are provided in `.env.example` (at both the repository root and `backend/.env.example`) for easy local copying.
+Plain-text local defaults are provided in `.env.example` (at both the repository root and `backend/.env.example`) for easy local copying.
 
 ```bash
 cp .env.example .env
@@ -53,34 +53,64 @@ npm run db:seed
 
 ### 5. Run the API
 
-Development mode (with file watching):
-
 ```bash
 npm run start:dev
 ```
 
-Production build and run:
+Once running on port `9000`:
+- **Health check:** `curl -s http://localhost:9000/health`
+- **Swagger UI (OpenAPI docs):** open `http://localhost:9000/api/docs` in your browser (served directly from [docs/openapi.yaml](docs/openapi.yaml)).
+
+## Quick Start (Frontend - Port 5173)
+
+### 1. Install dependencies and configure env
 
 ```bash
-npm run build
-npm run start:prod
+cd frontend
+npm install
+cp .env.example .env
 ```
 
-## Verify the Running API
+`frontend/.env.example` sets `VITE_API_BASE_URL=http://localhost:9000`.
 
-Once the server is running on port `9000` (default):
+### 2. Run the React Admin Dashboard
 
-- **Health check:**
-  ```bash
-  curl -s http://localhost:9000/health
-  ```
-  Returns `200 OK` with database connectivity status.
-- **Swagger UI (OpenAPI docs):**
-  Open `http://localhost:9000/api/docs` in your browser to inspect the full API contract served directly from [docs/openapi.yaml](docs/openapi.yaml).
+```bash
+npm run dev
+```
+
+Open `http://localhost:5173` and sign in with the seeded admin account (`admin` / `admin12345`).
+
+### Frontend features
+- **Login (`/login`):** Username/password authentication against `POST /auth/login` with required-field validation and inline 401 error feedback.
+- **Session security:** Stores only the JWT in `localStorage`; user profile lives in `AuthContext` memory and restores on reload via `GET /auth/me`. Non-admin accounts receive a `403` screen with a Sign Out button.
+- **Overview (`/`):** KPI summary cards, zero-filled daily volume line chart, transaction type breakdown doughnut chart (`GET /admin/analytics/summary`), and top users bar chart (`GET /top_users`), with 7/14/30-day window switching.
+- **Transactions (`/transactions`):** Server-side paginated Ant Design table (`GET /admin/transactions`) with debounced username search, transaction type filter, UTC date range filter, column sorting, and `AbortController` cancellation for stale requests.
+
+## Running Automated Tests
+
+### Backend
+
+```bash
+cd backend
+npm run build
+npm run lint
+npm test                # Jest unit tests (184 tests across 21 suites)
+npm run test:e2e        # PostgreSQL integration tests (115 tests across 9 suites; requires Postgres)
+```
+
+### Frontend
+
+```bash
+cd frontend
+npm run build
+npm run lint
+npm test                # Vitest + React Testing Library tests (22 tests across 4 suites)
+```
 
 ## Environment Variables
 
-All variables are validated at startup (see `backend/src/config/env.validation.ts`).
+### Backend (`backend/.env.example`)
 
 | Variable | Example / Default | Notes |
 |---|---|---|
@@ -94,23 +124,11 @@ All variables are validated at startup (see `backend/src/config/env.validation.t
 | `BCRYPT_ROUNDS` | `10` | bcrypt cost factor (10 for local/test, 12 for production) |
 | `CORS_ORIGIN` | `http://localhost:5173` | Comma-separated allowed origins for the frontend |
 
-## Available Backend Scripts
+### Frontend (`frontend/.env.example`)
 
-Run these inside `backend/`:
-
-| Script | Description |
-|---|---|
-| `npm run start:dev` | Start NestJS in watch mode |
-| `npm run build` | Compile TypeScript to `dist/` |
-| `npm run start:prod` | Run compiled `dist/main.js` |
-| `npm run lint` | Run ESLint across `src/`, `test/`, and `prisma/` |
-| `npm run format` | Format TypeScript files with Prettier |
-| `npm test` | Run Jest unit tests |
-| `npm run test:watch` | Run Jest in watch mode |
-| `npm run test:cov` | Run Jest with coverage report |
-| `npm run prisma:generate` | Regenerate Prisma Client |
-| `npm run db:migrate` | Apply Prisma migrations (`prisma migrate deploy`) |
-| `npm run db:seed` | Seed the initial admin user |
+| Variable | Example / Default | Notes |
+|---|---|---|
+| `VITE_API_BASE_URL` | `http://localhost:9000` | Base URL for the NestJS API |
 
 ## Project Structure
 
@@ -122,35 +140,42 @@ Run these inside `backend/`:
 ├── backend/
 │   ├── .env.example             # Backend environment template
 │   ├── docker-compose.yml       # Local PostgreSQL 16 service
-│   ├── prisma/
-│   │   ├── schema.prisma        # User and Transaction models
-│   │   ├── migrations/          # SQL migrations with CHECK constraints and indexes
-│   │   └── seed.ts              # Idempotent admin seeder
+│   ├── prisma/                  # Schema, SQL migrations (CHECK constraints & indexes), admin seed
 │   └── src/
 │       ├── config/              # Startup env validation and typed config
-│       ├── domain/              # Entities (Wallet invariants), value objects, policies, repository ports, errors
+│       ├── domain/              # Wallet entity invariants, value objects, policies, repo ports, errors
 │       ├── application/         # Use cases and application ports
 │       ├── infrastructure/      # Prisma adapters and security services
 │       └── presentation/        # Controllers, DTOs, guards, filters, Swagger
+├── frontend/
+│   ├── .env.example             # Frontend environment template
+│   └── src/
+│       ├── types/               # OpenAPI TypeScript contracts
+│       ├── services/            # TokenStorage, Axios HTTP client, auth/reports/admin APIs
+│       ├── context/             # ServicesProvider (DI) and AuthContext
+│       ├── hooks/               # useAdminAnalytics and useAdminTransactions (AbortController)
+│       ├── components/          # AppLayout, ProtectedRoute, KPI cards, MUI X Charts, table & filters
+│       └── pages/               # LoginPage, OverviewPage, TransactionsPage
 └── docs/
+    ├── ARCHITECTURE_BRIEF.md    # Interview architecture teaching brief with Mermaid diagrams
     ├── TDD.md                   # Technical Design Document
     ├── openapi.yaml             # OpenAPI 3.0.3 contract
     ├── diagrams/                # Mermaid architecture diagrams
-    ├── guidelines/              # Engineering and testing guidelines
+    ├── guidelines/              # Backend, frontend, React, testing, git, and architecture guidelines
     ├── DEVELOPMENT_PLAYBOOK.md  # Phase breakdown and verification plan
     ├── STANDARDS.md             # Coding, architecture, and commit standards
     └── PROGRESS.md              # Living phase status tracker
 ```
 
-## Documentation
+## Deliverables and Documentation
 
-| Document | Purpose |
+| Deliverable / Document | Location |
 |---|---|
-| [docs/TDD.md](docs/TDD.md) | Technical Design Document |
-| [docs/openapi.yaml](docs/openapi.yaml) | OpenAPI 3.0.3 contract (served by Swagger UI at `/api/docs`) |
-| [docs/diagrams/index.mdx](docs/diagrams/index.mdx) | Mermaid architecture diagrams |
-| [docs/DEVELOPMENT_PLAYBOOK.md](docs/DEVELOPMENT_PLAYBOOK.md) | Phases, tasks, and verification approach |
-| [docs/STANDARDS.md](docs/STANDARDS.md) | Coding, architecture, commit, and testing standards |
-| [docs/guidelines/testing.md](docs/guidelines/testing.md) | Automated testing rules and conventions |
-| [docs/PROGRESS.md](docs/PROGRESS.md) | Living progress tracker |
-| [AGENTS.md](AGENTS.md) | Context for incoming engineers and AI agents |
+| 1. Setup and Usage Guide | [README.md](README.md) |
+| 2. Technical Design Document (TDD) | [docs/TDD.md](docs/TDD.md) |
+| 3. OpenAPI 3.0.3 Contract + Swagger UI | [docs/openapi.yaml](docs/openapi.yaml) and `http://localhost:9000/api/docs` |
+| 4. Full-Stack Codebase | `backend/` and `frontend/` |
+| 5. Automated Unit and Integration Tests | `backend/src/**/*.spec.ts`, `backend/test/**/*.e2e-spec.ts`, `frontend/src/**/*.test.ts(x)` |
+| 6. Architecture Teaching Brief + Diagrams | [docs/ARCHITECTURE_BRIEF.md](docs/ARCHITECTURE_BRIEF.md) and [docs/diagrams/index.mdx](docs/diagrams/index.mdx) |
+| Engineering Guidelines | [docs/guidelines/backend.md](docs/guidelines/backend.md), [docs/guidelines/frontend-react.md](docs/guidelines/frontend-react.md), [docs/guidelines/testing.md](docs/guidelines/testing.md) |
+| Progress Tracker | [docs/PROGRESS.md](docs/PROGRESS.md) |
