@@ -26,6 +26,10 @@ if (!globalThis.ResizeObserver) {
   globalThis.ResizeObserver = MockResizeObserver;
 }
 
-if (!window.getComputedStyle) {
-  window.getComputedStyle = () => ({ getPropertyValue: () => '' }) as unknown as CSSStyleDeclaration;
-}
+const originalGetComputedStyle = window.getComputedStyle.bind(window);
+window.getComputedStyle = (elt: Element, pseudoElt?: string | null) => {
+  if (pseudoElt) {
+    return originalGetComputedStyle(elt);
+  }
+  return originalGetComputedStyle(elt);
+};

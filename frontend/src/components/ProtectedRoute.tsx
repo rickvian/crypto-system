@@ -23,7 +23,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
         role="status"
         aria-label="Restoring session"
       >
-        <Spin size="large" tip="Restoring session..." />
+        <Spin size="large" />
       </div>
     );
   }

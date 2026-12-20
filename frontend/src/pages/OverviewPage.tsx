@@ -64,7 +64,7 @@ export function OverviewPage() {
           role="status"
           aria-label="Loading analytics"
         >
-          <Spin size="large" tip="Loading analytics..." />
+          <Spin size="large" />
         </div>
       ) : (
         summary && (
