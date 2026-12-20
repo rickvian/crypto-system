@@ -8,6 +8,7 @@ import {
   SortOrder,
   TransactionType,
 } from '../types/api';
+import { formatAmount } from '../utils/format-amount';
 
 export interface TransactionsTableProps {
   data: AdminTransaction[];
@@ -80,7 +81,7 @@ export function TransactionsTable({
       align: 'right',
       sorter: true,
       sortOrder: toAntdSortOrder(sortBy === 'amount', sortOrder),
-      render: (amount: number) => amount.toLocaleString('en-US', { maximumFractionDigits: 8 }),
+      render: (amount: number) => formatAmount(amount),
     },
   ];
 
@@ -88,22 +89,20 @@ export function TransactionsTable({
     pagination: TablePaginationConfig,
     _filters: Record<string, unknown>,
     sorter: SorterResult<AdminTransaction> | SorterResult<AdminTransaction>[],
+    extra: { action: 'paginate' | 'sort' | 'filter' },
   ) => {
     const activeSorter = Array.isArray(sorter) ? sorter[0] : sorter;
-    if (
-      activeSorter &&
-      activeSorter.field &&
-      activeSorter.order &&
-      (activeSorter.field === 'createdAt' ||
-        activeSorter.field === 'amount' ||
-        activeSorter.field === 'type')
-    ) {
-      const nextSortBy = activeSorter.field;
-      const nextSortOrder: SortOrder = activeSorter.order === 'ascend' ? 'asc' : 'desc';
+    if (extra.action === 'sort') {
+      const field = activeSorter?.field;
+      const isSortableField = field === 'createdAt' || field === 'amount' || field === 'type';
+      // A third click clears the column sort (order becomes undefined); fall back to the default.
+      const nextSortBy: AdminTransactionSortBy =
+        isSortableField && activeSorter?.order ? field : 'createdAt';
+      const nextSortOrder: SortOrder = activeSorter?.order === 'ascend' ? 'asc' : 'desc';
       if (nextSortBy !== sortBy || nextSortOrder !== sortOrder) {
         onSortChange(nextSortBy, nextSortOrder);
-        return;
       }
+      return;
     }
 
     const nextPage = pagination.current ?? meta.page;
