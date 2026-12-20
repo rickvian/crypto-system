@@ -1,6 +1,7 @@
 import { PieChart } from '@mui/x-charts/PieChart';
 import { Card, Empty, Space, Typography } from 'antd';
 import { TypeBreakdownPoint } from '../types/api';
+import { formatAmount } from '../utils/format-amount';
 
 export interface TypeBreakdownChartProps {
   typeBreakdown: TypeBreakdownPoint[];
@@ -39,7 +40,7 @@ export function TypeBreakdownChart({ typeBreakdown }: TypeBreakdownChartProps) {
             />
           </div>
           <Typography.Text type="secondary">
-            Total recorded volume: {totalVolume.toFixed(2)} across {totalCount} transactions
+            Total recorded volume: {formatAmount(totalVolume)} across {totalCount} transactions
           </Typography.Text>
         </Space>
       )}

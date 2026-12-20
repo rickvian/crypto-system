@@ -6,6 +6,7 @@ import {
 } from '@ant-design/icons';
 import { Card, Col, Row, Statistic } from 'antd';
 import { AdminAnalyticsSummary } from '../types/api';
+import { formatAmount } from '../utils/format-amount';
 
 export interface SummaryKpiCardsProps {
   summary: AdminAnalyticsSummary;
@@ -42,8 +43,7 @@ export function SummaryKpiCards({ summary }: SummaryKpiCardsProps) {
         <Card>
           <Statistic
             title="Total Volume"
-            value={totalVolume}
-            precision={2}
+            value={formatAmount(totalVolume)}
             prefix={<SwapOutlined aria-hidden="true" />}
           />
         </Card>
@@ -52,10 +52,9 @@ export function SummaryKpiCards({ summary }: SummaryKpiCardsProps) {
         <Card>
           <Statistic
             title="Topup vs Transfer Volume"
-            value={totals.topupVolume}
-            precision={2}
+            value={formatAmount(totals.topupVolume)}
             prefix={<ArrowUpOutlined aria-hidden="true" />}
-            suffix={` / ${totals.transferVolume.toFixed(2)}`}
+            suffix={` / ${formatAmount(totals.transferVolume)}`}
           />
         </Card>
       </Col>
