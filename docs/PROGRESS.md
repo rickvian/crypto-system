@@ -2,7 +2,7 @@
 
 Living status for the Insignia Full-Stack take-home ("Tech Test_FS_OKTOBER 2024"). Update this file at the end of every phase (see [DEVELOPMENT_PLAYBOOK.md](./DEVELOPMENT_PLAYBOOK.md) section 1).
 
-Last updated: 13 Dec 2026, 19:20 (UTC+7, Asia/Jakarta)
+Last updated: 20 Dec 2026, 18:40 (UTC+7, Asia/Jakarta)
 
 ## Phase status
 
@@ -11,8 +11,8 @@ Last updated: 13 Dec 2026, 19:20 (UTC+7, Asia/Jakarta)
 | Phase 1 | Foundation and database | Done ([PR #1](https://github.com/rickvian/crypto-system/pull/1) open) |
 | Phase 1A | Guideline Compliance Audit | Done (included in [PR #1](https://github.com/rickvian/crypto-system/pull/1)) |
 | Phase 2 | Auth and users | Done ([PR #2](https://github.com/rickvian/crypto-system/pull/2) open) |
-| Phase 3 | Wallet operations | Done ([PR #3](https://github.com/rickvian/crypto-system/pull/3) open, pending review) |
-| Phase 4 | Transaction queries and admin views | Not Started |
+| Phase 3 | Wallet operations | Done ([PR #3](https://github.com/rickvian/crypto-system/pull/3) open) |
+| Phase 4 | Transaction queries and admin views | Done ([PR #4](https://github.com/rickvian/crypto-system/pull/4) open) |
 | Phase 5 | Frontend dashboard and release | Not Started |
 
 ## Phase 1 - Foundation and database (Done)
@@ -224,9 +224,43 @@ f203339 docs(checklist): add Phase 3 wallet operations manual verification check
 - Error order (401, 400 body, 404 recipient, 400 self-transfer, 400 insufficient balance, 400 capacity), the HTTP contract, and the id-ordered SELECT ... FOR UPDATE locking are unchanged.
 - Verification: npm run build 0 errors, npm run lint 0 problems, npm test 17 suites, 160 tests (153 before plus 7 Wallet entity tests), npm run test:integration 7 suites, 101 tests against PostgreSQL 17.
 
-## Next steps (Phase 4 - Transaction queries and admin views), after Erick's go-ahead
-1. GET /top_transactions_per_user and GET /top_users with the semantics in docs/openapi.yaml.
-2. GET /admin/transactions (pagination, search, filters, sorting) and GET /admin/analytics/summary behind JwtAuthGuard + RolesGuard.
+## Phase 4 - Transaction queries and admin views (Done)
+
+### Built
+- **Domain:** TransactionQueryRepository port (TRANSACTION_QUERY_REPOSITORY token) and pure policies for ISO 8601 date-range parsing (date-range.policy.ts) and UTC daily volume zero-filling plus typeBreakdown normalization (analytics.policy.ts).
+- **Application:** GetTopTransactionsPerUserUseCase, GetTopUsersUseCase, ListAdminTransactionsUseCase, and GetAdminAnalyticsSummaryUseCase orchestrating solely through TransactionQueryRepository.
+- **Infrastructure:** PrismaTransactionQueryRepository bound in PrismaModule:
+  - findTopTransactionsForUser splits debit and credit TRANSFER branches with UNION ALL so both composite indexes are used, ordered by ABS(amount) DESC, created_at DESC, id DESC, limit 10.
+  - findTopUsers LEFT JOINs USER-role accounts with outbound TRANSFER rows (COALESCE(SUM(amount), 0)), ordered by transacted_value DESC, username ASC, limit 10; includes zero-transfer users and excludes ADMIN accounts.
+  - findAdminTransactions supports pagination, case-insensitive partial search on sender or recipient username, type filter, inclusive ISO 8601 date bounds (exclusive next-day midnight for date-only toDate), and stable sorting with id as final tie-breaker.
+  - getAnalyticsSummary aggregates USER-role count, type breakdown, and UTC daily volume in [windowStart, windowEnd).
+- **Presentation and modules:** ParseQueryInt strict integer transformer, ListAdminTransactionsQueryDto, AdminAnalyticsSummaryQueryDto, ReportsController (GET /top_transactions_per_user, GET /top_users behind JwtAuthGuard), AdminController (GET /admin/transactions, GET /admin/analytics/summary behind JwtAuthGuard + RolesGuard with @Roles(Role.ADMIN)), ReportsModule, AdminModule, and AppModule wiring.
+
+### Verification
+- npm run build: 0 TypeScript errors.
+- npm run lint: 0 problems (0 errors, 0 warnings).
+- npm test: 21 suites, 184 tests passing (160 before plus 24 new Phase 4 unit tests).
+- npm run test:integration: 9 suites, 115 tests passing against PostgreSQL 17 (101 before plus 14 new Phase 4 integration tests).
+
+### Commits
+```
+9cf23bc feat(domain): add transaction query port and date/analytics policies
+5857669 feat(application): add use cases for top transactions, top users, and admin queries
+82c7fbd feat(infrastructure): implement PrismaTransactionQueryRepository and bind port
+0979351 feat(presentation): add Phase 4 query DTOs, reports and admin controllers, and modules
+e962f5f test(integration): add PostgreSQL integration tests for Phase 4 endpoints
+```
+(plus the docs commit that records this section)
+
+### Notes for review
+- totals.users in GET /admin/analytics/summary counts USER-role wallet accounts (excluding the seeded ADMIN operator account), matching GET /top_users.
+- Date-only toDate (YYYY-MM-DD) uses an exclusive next-day UTC midnight bound (< nextDayStart) so PostgreSQL TIMESTAMPTZ(6) microsecond timestamps late in the day are always included; inverted ranges (fromDate > toDate) and impossible calendar dates (such as 2026-02-30) return 400.
+- typeBreakdown always returns both TOPUP and TRANSFER in deterministic order (0 count and 0 volume when absent) so dashboard charts render cleanly on empty data.
+- PR into main shows Phase 1, Phase 2, and Phase 3 commits too, because PRs #1-#3 are still unmerged.
+
+## Next steps (Phase 4A and Phase 5)
+1. Phase 4A: write docs/guidelines/frontend-react.md (React anti-patterns, layered structure, DI via Context) in its own PR.
+2. Phase 5: React Admin Dashboard (Ant Design, Axios, MUI X Charts) and release.
 
 ## External blocker
 - Railway trial expired: pick the Free or Hobby plan at https://railway.com/account/billing before the live Postgres and API can be deployed. This is the only human action needed; local work continues without it.
@@ -237,3 +271,4 @@ f203339 docs(checklist): add Phase 3 wallet operations manual verification check
   - Phase 1 (and 1A): [PR #1](https://github.com/rickvian/crypto-system/pull/1) from `phase-1-foundation`
   - Phase 2: [PR #2](https://github.com/rickvian/crypto-system/pull/2) from `phase-2-auth-users`
   - Phase 3: [PR #3](https://github.com/rickvian/crypto-system/pull/3) from `phase-3-wallet-operations`
+  - Phase 4: [PR #4](https://github.com/rickvian/crypto-system/pull/4) from `phase-4-queries-admin`
