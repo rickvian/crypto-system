@@ -2,7 +2,7 @@
 
 Living status for the Insignia Full-Stack take-home ("Tech Test_FS_OKTOBER 2024"). Update this file at the end of every phase (see [DEVELOPMENT_PLAYBOOK.md](./DEVELOPMENT_PLAYBOOK.md) section 1).
 
-Last updated: 20 Dec 2026, 18:40 (UTC+7, Asia/Jakarta)
+Last updated: 20 Dec 2026, 18:44 (UTC+7, Asia/Jakarta)
 
 ## Phase status
 
@@ -13,6 +13,7 @@ Last updated: 20 Dec 2026, 18:40 (UTC+7, Asia/Jakarta)
 | Phase 2 | Auth and users | Done ([PR #2](https://github.com/rickvian/crypto-system/pull/2) open) |
 | Phase 3 | Wallet operations | Done ([PR #3](https://github.com/rickvian/crypto-system/pull/3) open) |
 | Phase 4 | Transaction queries and admin views | Done ([PR #4](https://github.com/rickvian/crypto-system/pull/4) open) |
+| Phase 4A | Frontend React guideline | Done ([PR #5](https://github.com/rickvian/crypto-system/pull/5) open) |
 | Phase 5 | Frontend dashboard and release | Not Started |
 
 ## Phase 1 - Foundation and database (Done)
@@ -258,9 +259,25 @@ e962f5f test(integration): add PostgreSQL integration tests for Phase 4 endpoint
 - typeBreakdown always returns both TOPUP and TRANSFER in deterministic order (0 count and 0 volume when absent) so dashboard charts render cleanly on empty data.
 - PR into main shows Phase 1, Phase 2, and Phase 3 commits too, because PRs #1-#3 are still unmerged.
 
-## Next steps (Phase 4A and Phase 5)
-1. Phase 4A: write docs/guidelines/frontend-react.md (React anti-patterns, layered structure, DI via Context) in its own PR.
-2. Phase 5: React Admin Dashboard (Ant Design, Axios, MUI X Charts) and release.
+## Phase 4A - Frontend React guideline (Done)
+
+Branch: `phase-4a-frontend-react-guideline` from `phase-4-queries-admin`, [PR #5](https://github.com/rickvian/crypto-system/pull/5).
+
+### Written
+- **New docs/guidelines/frontend-react.md:** React anti-patterns with bad/good snippets (functional updaters, no derived state in useEffect, AbortController cancellation of stale requests, stable list keys, stable effect dependencies, no state mutation), the layered frontend/src structure and dependency direction, dependency injection through ServicesProvider and useServices() with TokenStorage and API service interfaces, the token rule (only the JWT in localStorage, user in AuthContext memory), antd and MUI X Charts import boundary, and a Phase 5 PR checklist.
+- **docs/guidelines/frontend.md:** now links to frontend-react.md; its State Management checks (JWT storage, AbortController) moved there so the rule is written once.
+- **AGENTS.md:** lists frontend-react.md alongside the other guidelines.
+
+### Commits
+```
+99a13c8 docs(guidelines): add Frontend React guideline for Phase 4A
+7333745 docs(guidelines): link frontend.md to the React guideline and drop overlap
+3658fcf docs: list frontend-react.md in AGENTS.md
+```
+(plus the docs commit that records this section)
+
+## Next steps (Phase 5)
+1. Phase 5: React Admin Dashboard (Ant Design, Axios, MUI X Charts) and release, following docs/guidelines/frontend-react.md. Starts only after Erick's go-ahead.
 
 ## External blocker
 - Railway trial expired: pick the Free or Hobby plan at https://railway.com/account/billing before the live Postgres and API can be deployed. This is the only human action needed; local work continues without it.
@@ -272,3 +289,4 @@ e962f5f test(integration): add PostgreSQL integration tests for Phase 4 endpoint
   - Phase 2: [PR #2](https://github.com/rickvian/crypto-system/pull/2) from `phase-2-auth-users`
   - Phase 3: [PR #3](https://github.com/rickvian/crypto-system/pull/3) from `phase-3-wallet-operations`
   - Phase 4: [PR #4](https://github.com/rickvian/crypto-system/pull/4) from `phase-4-queries-admin`
+  - Phase 4A: [PR #5](https://github.com/rickvian/crypto-system/pull/5) from `phase-4a-frontend-react-guideline`
