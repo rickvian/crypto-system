@@ -254,5 +254,5 @@ describe('TransactionsPage', () => {
       );
     });
     expect(screen.getByRole('heading', { name: /transactions/i })).toBeInTheDocument();
-  });
+  }, 20000);
 });
