@@ -41,6 +41,17 @@ describe('LoginPage and AuthProvider', () => {
     expect(screen.getByText('admin')).toBeInTheDocument();
   });
 
+  it('[unhappy path] shows validation messages for empty fields without calling login', async () => {
+    const user = userEvent.setup();
+    const bundle = renderApp(['/login']);
+
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+    expect(await screen.findByText('Please enter your username.')).toBeInTheDocument();
+    expect(screen.getByText('Please enter your password.')).toBeInTheDocument();
+    expect(bundle.services.authApi.login).not.toHaveBeenCalled();
+  });
+
   it('[unhappy path] displays inline error alert when credentials are invalid', async () => {
     const user = userEvent.setup();
     const bundle = createFakeServices({

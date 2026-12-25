@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ServicesProvider } from '../context/services-context';
 import { OverviewPage } from './OverviewPage';
 import { createFakeServices, SAMPLE_SUMMARY, SAMPLE_TOP_USERS } from '../test/fakes';
+import { formatAmount } from '../utils/format-amount';
 
 describe('OverviewPage', () => {
   it('[happy path] renders KPI cards, charts, and reloads when switching day window', async () => {
@@ -96,5 +97,20 @@ describe('OverviewPage', () => {
       expect(screen.getByText('Total Users')).toBeInTheDocument();
     });
     expect(getAnalyticsSummary).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('formatAmount', () => {
+  it('[happy path] adds thousands separators to large amounts', () => {
+    expect(formatAmount(1234567.5)).toBe('1,234,567.5');
+  });
+
+  it('[edge case] keeps small crypto amounts with up to 8 decimal places', () => {
+    expect(formatAmount(0.0005)).toBe('0.0005');
+    expect(formatAmount(0.12345678)).toBe('0.12345678');
+  });
+
+  it('[edge case] formats zero as 0', () => {
+    expect(formatAmount(0)).toBe('0');
   });
 });
