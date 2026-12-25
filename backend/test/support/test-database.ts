@@ -36,7 +36,7 @@ export async function createTestDatabase(): Promise<PrismaClient> {
     stdio: 'pipe',
   });
   const prisma = new PrismaClient();
-  await seedAdmin(prisma.user, readSeedOptions(process.env));
+  await seedAdmin(prisma, readSeedOptions(process.env));
   return prisma;
 }
 

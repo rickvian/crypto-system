@@ -12,17 +12,6 @@ export interface SeedAdminOptions {
   bcryptRounds: number;
 }
 
-/** Minimal surface of PrismaClient used by the seed, so it can be unit-tested with a mock. */
-export interface SeedUserDelegate {
-  upsert(args: {
-    where: { username: string };
-    update: { role: Role; passwordHash: string };
-    create: { username: string; role: Role; passwordHash: string };
-  }): Promise<{ id: string; username: string; role: Role }>;
-}
-
-export type PasswordHasher = (password: string, rounds: number) => Promise<string>;
-
 export function readSeedOptions(env: NodeJS.ProcessEnv): SeedAdminOptions {
   const username = env.ADMIN_USERNAME?.trim();
   const password = env.ADMIN_PASSWORD;
@@ -43,12 +32,11 @@ export function readSeedOptions(env: NodeJS.ProcessEnv): SeedAdminOptions {
 }
 
 export async function seedAdmin(
-  users: SeedUserDelegate,
+  prisma: PrismaClient,
   options: SeedAdminOptions,
-  hash: PasswordHasher = (password, rounds) => bcrypt.hash(password, rounds),
 ): Promise<{ id: string; username: string; role: Role }> {
-  const passwordHash = await hash(options.password, options.bcryptRounds);
-  return users.upsert({
+  const passwordHash = await bcrypt.hash(options.password, options.bcryptRounds);
+  return prisma.user.upsert({
     where: { username: options.username },
     update: { role: Role.ADMIN, passwordHash },
     create: { username: options.username, role: Role.ADMIN, passwordHash },
@@ -58,7 +46,7 @@ export async function seedAdmin(
 async function main(): Promise<void> {
   const prisma = new PrismaClient();
   try {
-    const admin = await seedAdmin(prisma.user, readSeedOptions(process.env));
+    const admin = await seedAdmin(prisma, readSeedOptions(process.env));
     console.log(`Seeded admin "${admin.username}" (${admin.id})`);
   } finally {
     await prisma.$disconnect();
