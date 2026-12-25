@@ -1,11 +1,13 @@
-import { DomainError } from '../../domain/errors/domain.error';
-import { InsufficientBalanceError } from '../../domain/errors/insufficient-balance.error';
-import { InvalidAmountError } from '../../domain/errors/invalid-amount.error';
-import { InvalidCredentialsError } from '../../domain/errors/invalid-credentials.error';
-import { InvalidUserInputError } from '../../domain/errors/invalid-user-input.error';
-import { RecipientNotFoundError } from '../../domain/errors/recipient-not-found.error';
-import { SelfTransferError } from '../../domain/errors/self-transfer.error';
-import { UsernameTakenError } from '../../domain/errors/username-taken.error';
+import {
+  DomainError,
+  InsufficientBalanceError,
+  InvalidAmountError,
+  InvalidCredentialsError,
+  InvalidUserInputError,
+  RecipientNotFoundError,
+  SelfTransferError,
+  UsernameTakenError,
+} from '../../domain/errors/domain.errors';
 import { toErrorResponse } from './domain-exception.filter';
 
 class UnmappedError extends DomainError {

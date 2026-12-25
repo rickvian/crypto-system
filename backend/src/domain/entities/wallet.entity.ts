@@ -1,4 +1,4 @@
-import { InvalidAmountError } from '../errors/invalid-amount.error';
+import { InvalidAmountError } from '../errors/domain.errors';
 import { assertSufficientBalance, assertWithinBalanceCapacity } from '../policies/amount.policy';
 import { fromUnits, MAX_STORABLE_UNITS, toUnits } from '../value-objects/money';
 

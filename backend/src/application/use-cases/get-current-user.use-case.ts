@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { AuthenticatedUserNotFoundError } from '../../domain/errors/authenticated-user-not-found.error';
+import { AuthenticatedUserNotFoundError } from '../../domain/errors/domain.errors';
 import { USER_REPOSITORY, UserRepository } from '../../domain/repositories/user.repository';
 import { toUserProfile, UserProfile } from './user-profile';
 

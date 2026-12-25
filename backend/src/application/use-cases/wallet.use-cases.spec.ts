@@ -1,9 +1,11 @@
-import { AuthenticatedUserNotFoundError } from '../../domain/errors/authenticated-user-not-found.error';
-import { InsufficientBalanceError } from '../../domain/errors/insufficient-balance.error';
-import { InvalidAmountError } from '../../domain/errors/invalid-amount.error';
-import { InvalidUserInputError } from '../../domain/errors/invalid-user-input.error';
-import { RecipientNotFoundError } from '../../domain/errors/recipient-not-found.error';
-import { SelfTransferError } from '../../domain/errors/self-transfer.error';
+import {
+  AuthenticatedUserNotFoundError,
+  InsufficientBalanceError,
+  InvalidAmountError,
+  InvalidUserInputError,
+  RecipientNotFoundError,
+  SelfTransferError,
+} from '../../domain/errors/domain.errors';
 import { InMemoryWalletRepository } from '../testing/in-memory-wallet.repository';
 import { GetBalanceUseCase } from './get-balance.use-case';
 import { TopupUseCase } from './topup.use-case';

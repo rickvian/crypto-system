@@ -1,4 +1,4 @@
-import { InvalidUserInputError } from '../errors/invalid-user-input.error';
+import { InvalidUserInputError } from '../errors/domain.errors';
 
 /** users.username is VARCHAR(64) (docs/TDD.md 7.1.2). */
 export const USERNAME_MAX_LENGTH = 64;

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { AuthenticatedUserNotFoundError } from '../../domain/errors/authenticated-user-not-found.error';
+import { AuthenticatedUserNotFoundError } from '../../domain/errors/domain.errors';
 import { WALLET_REPOSITORY, WalletRepository } from '../../domain/repositories/wallet.repository';
 import { toJsonNumber } from '../../domain/value-objects/money';
 

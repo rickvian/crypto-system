@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, User as PrismaUser } from '@prisma/client';
 import { Role, User } from '../../../domain/entities/user.entity';
-import { UsernameTakenError } from '../../../domain/errors/username-taken.error';
+import { UsernameTakenError } from '../../../domain/errors/domain.errors';
 import { CreateUserData, UserRepository } from '../../../domain/repositories/user.repository';
 import { PrismaService } from '../prisma.service';
 

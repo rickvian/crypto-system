@@ -1,4 +1,4 @@
-import { InvalidUserInputError } from '../errors/invalid-user-input.error';
+import { InvalidUserInputError } from '../errors/domain.errors';
 import {
   assertValidNewPassword,
   normalizeUsername,

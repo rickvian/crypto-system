@@ -1,5 +1,5 @@
 import { TransactionType } from '../../domain/entities/transaction.entity';
-import { InvalidUserInputError } from '../../domain/errors/invalid-user-input.error';
+import { InvalidUserInputError } from '../../domain/errors/domain.errors';
 import { TransactionQueryRepository } from '../../domain/repositories/transaction-query.repository';
 import { GetAdminAnalyticsSummaryUseCase } from './get-admin-analytics-summary.use-case';
 import { GetTopTransactionsPerUserUseCase } from './get-top-transactions-per-user.use-case';

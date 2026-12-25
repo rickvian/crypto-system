@@ -1,14 +1,16 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpStatus, Logger } from '@nestjs/common';
 import { Response } from 'express';
-import { AuthenticatedUserNotFoundError } from '../../domain/errors/authenticated-user-not-found.error';
-import { DomainError } from '../../domain/errors/domain.error';
-import { InsufficientBalanceError } from '../../domain/errors/insufficient-balance.error';
-import { InvalidAmountError } from '../../domain/errors/invalid-amount.error';
-import { InvalidCredentialsError } from '../../domain/errors/invalid-credentials.error';
-import { InvalidUserInputError } from '../../domain/errors/invalid-user-input.error';
-import { RecipientNotFoundError } from '../../domain/errors/recipient-not-found.error';
-import { SelfTransferError } from '../../domain/errors/self-transfer.error';
-import { UsernameTakenError } from '../../domain/errors/username-taken.error';
+import {
+  AuthenticatedUserNotFoundError,
+  DomainError,
+  InsufficientBalanceError,
+  InvalidAmountError,
+  InvalidCredentialsError,
+  InvalidUserInputError,
+  RecipientNotFoundError,
+  SelfTransferError,
+  UsernameTakenError,
+} from '../../domain/errors/domain.errors';
 
 export interface ErrorResponseBody {
   statusCode: number;

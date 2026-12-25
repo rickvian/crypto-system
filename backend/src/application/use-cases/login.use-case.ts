@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { InvalidCredentialsError } from '../../domain/errors/invalid-credentials.error';
+import { InvalidCredentialsError } from '../../domain/errors/domain.errors';
 import { PASSWORD_MAX_BYTES, utf8ByteLength } from '../../domain/policies/user-credentials.policy';
 import { USER_REPOSITORY, UserRepository } from '../../domain/repositories/user.repository';
 import { PASSWORD_HASHER, PasswordHasher } from '../ports/password-hasher.port';

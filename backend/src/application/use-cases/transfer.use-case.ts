@@ -1,9 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Wallet } from '../../domain/entities/wallet.entity';
-import { AuthenticatedUserNotFoundError } from '../../domain/errors/authenticated-user-not-found.error';
-import { InvalidUserInputError } from '../../domain/errors/invalid-user-input.error';
-import { RecipientNotFoundError } from '../../domain/errors/recipient-not-found.error';
-import { SelfTransferError } from '../../domain/errors/self-transfer.error';
+import {
+  AuthenticatedUserNotFoundError,
+  InvalidUserInputError,
+  RecipientNotFoundError,
+  SelfTransferError,
+} from '../../domain/errors/domain.errors';
 import { parseTransferAmount } from '../../domain/policies/amount.policy';
 import { WALLET_REPOSITORY, WalletRepository } from '../../domain/repositories/wallet.repository';
 

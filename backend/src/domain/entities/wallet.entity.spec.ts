@@ -1,5 +1,4 @@
-import { InsufficientBalanceError } from '../errors/insufficient-balance.error';
-import { InvalidAmountError } from '../errors/invalid-amount.error';
+import { InsufficientBalanceError, InvalidAmountError } from '../errors/domain.errors';
 import { fromUnits, MAX_STORABLE_UNITS } from '../value-objects/money';
 import { Wallet } from './wallet.entity';
 

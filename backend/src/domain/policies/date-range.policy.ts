@@ -1,4 +1,4 @@
-import { InvalidUserInputError } from '../errors/invalid-user-input.error';
+import { InvalidUserInputError } from '../errors/domain.errors';
 import { UpperDateBound } from '../repositories/transaction-query.repository';
 
 const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
