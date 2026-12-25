@@ -6,7 +6,7 @@ import {
   USERNAME_MAX_LENGTH,
 } from '../../domain/policies/user-credentials.policy';
 import { MaxUtf8Bytes } from '../validators/max-utf8-bytes.decorator';
-import { trimString } from './trim-string';
+import { trimString } from './dto-helpers';
 
 /** POST /user body (docs/openapi.yaml): { username, password? }. */
 export class RegisterUserDto {

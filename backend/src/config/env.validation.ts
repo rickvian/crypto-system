@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { MaxUtf8Bytes } from '../presentation/validators/max-utf8-bytes.decorator';
 import { plainToInstance, Transform, Type } from 'class-transformer';
 import {
   IsIn,
@@ -24,25 +25,6 @@ export const MAX_BCRYPT_PASSWORD_BYTES = 72;
 
 const trimString = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
-
-function MaxUtf8Bytes(maxBytes: number, validationOptions?: ValidationOptions) {
-  return (object: object, propertyName: string): void => {
-    registerDecorator({
-      name: 'maxUtf8Bytes',
-      target: object.constructor,
-      propertyName,
-      options: validationOptions,
-      validator: {
-        validate(value: unknown): boolean {
-          return typeof value === 'string' && Buffer.byteLength(value, 'utf8') <= maxBytes;
-        },
-        defaultMessage(): string {
-          return `${propertyName} must be at most ${maxBytes} UTF-8 bytes`;
-        },
-      },
-    });
-  };
-}
 
 function HasCorsOrigins(validationOptions?: ValidationOptions) {
   return (object: object, propertyName: string): void => {

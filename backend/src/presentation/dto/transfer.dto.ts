@@ -2,8 +2,8 @@ import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsNumber, IsPositive, IsString } from 'class-validator';
 import { MONEY_SCALE } from '../../domain/value-objects/money';
 import { MaxDecimalPlaces } from '../validators/max-decimal-places.decorator';
-import { AMOUNT_NUMBER_OPTIONS } from './amount-number-options';
-import { trimString } from './trim-string';
+import { AMOUNT_NUMBER_OPTIONS } from './dto-helpers';
+import { trimString } from './dto-helpers';
 
 /** POST /transfer body (docs/openapi.yaml): { to_username, amount }. */
 export class TransferDto {
