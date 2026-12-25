@@ -1,10 +1,5 @@
-import { InsufficientBalanceError, InvalidAmountError } from '../errors/domain.errors';
-import {
-  assertSufficientBalance,
-  assertWithinBalanceCapacity,
-  parseTopupAmount,
-  parseTransferAmount,
-} from './amount.policy';
+import { InvalidAmountError } from '../errors/domain.errors';
+import { parseTopupAmount, parseTransferAmount } from './amount.policy';
 
 describe('amount policy', () => {
   describe('parseTopupAmount', () => {
@@ -53,30 +48,6 @@ describe('amount policy', () => {
       ['Infinity', -Infinity],
     ])('rejects %s with InvalidAmountError [unhappy path]', (_label, value) => {
       expect(() => parseTransferAmount(value)).toThrow(InvalidAmountError);
-    });
-  });
-
-  describe('assertSufficientBalance', () => {
-    it('allows an amount equal to the balance (exact drain to 0) [edge case]', () => {
-      expect(() => assertSufficientBalance('0.3', '0.3')).not.toThrow();
-      expect(() => assertSufficientBalance('100.00000000', '99.99999999')).not.toThrow();
-    });
-
-    it('rejects an amount one unit above the balance [unhappy path]', () => {
-      expect(() => assertSufficientBalance('0.3', '0.30000001')).toThrow(InsufficientBalanceError);
-      expect(() => assertSufficientBalance('0', '0.00000001')).toThrow(InsufficientBalanceError);
-    });
-  });
-
-  describe('assertWithinBalanceCapacity', () => {
-    it('allows a credit up to the DECIMAL(24,8) maximum [edge case]', () => {
-      expect(() => assertWithinBalanceCapacity('9999999999999990', '9.99999999')).not.toThrow();
-    });
-
-    it('rejects a credit that would overflow DECIMAL(24,8) [unhappy path]', () => {
-      expect(() => assertWithinBalanceCapacity('9999999999999999.99999999', '0.00000001')).toThrow(
-        InvalidAmountError,
-      );
     });
   });
 });

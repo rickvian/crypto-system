@@ -1,5 +1,4 @@
-import { InvalidAmountError } from '../errors/domain.errors';
-import { assertSufficientBalance, assertWithinBalanceCapacity } from '../policies/amount.policy';
+import { InsufficientBalanceError, InvalidAmountError } from '../errors/domain.errors';
 import { fromUnits, MAX_STORABLE_UNITS, toUnits } from '../value-objects/money';
 
 /**
@@ -40,14 +39,20 @@ export class Wallet {
   /** Adds amount. Throws InvalidAmountError for a bad amount or when the balance would overflow. */
   credit(amount: string): void {
     const units = Wallet.positiveUnits(amount);
-    assertWithinBalanceCapacity(this.balance, amount);
+    if (this.balanceUnits + units > MAX_STORABLE_UNITS) {
+      throw new InvalidAmountError(
+        `amount would push the balance above the maximum of ${fromUnits(MAX_STORABLE_UNITS)}`,
+      );
+    }
     this.balanceUnits += units;
   }
 
   /** Subtracts amount. Throws InsufficientBalanceError instead of letting the balance go below 0. */
   debit(amount: string): void {
     const units = Wallet.positiveUnits(amount);
-    assertSufficientBalance(this.balance, amount);
+    if (this.balanceUnits < units) {
+      throw new InsufficientBalanceError();
+    }
     this.balanceUnits -= units;
   }
 

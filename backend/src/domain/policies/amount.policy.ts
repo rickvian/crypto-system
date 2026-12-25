@@ -1,12 +1,5 @@
-import { InsufficientBalanceError, InvalidAmountError } from '../errors/domain.errors';
-import {
-  decimalPlaces,
-  fromUnits,
-  MAX_STORABLE_UNITS,
-  MONEY_SCALE,
-  numberToDecimal,
-  toUnits,
-} from '../value-objects/money';
+import { InvalidAmountError } from '../errors/domain.errors';
+import { decimalPlaces, MONEY_SCALE, numberToDecimal, toUnits } from '../value-objects/money';
 
 /** Stoplight: only topup values below 10000000 are allowed (exclusive maximum). */
 export const TOPUP_MAX_EXCLUSIVE = 10_000_000;
@@ -45,23 +38,4 @@ export function parseTopupAmount(value: unknown): string {
 /** POST /transfer: amount > 0 with at most 8 decimal places; the balance is the only upper limit. */
 export function parseTransferAmount(value: unknown): string {
   return parsePositiveAmount(value);
-}
-
-/** Throws InsufficientBalanceError unless balance >= amount (exact comparison). */
-export function assertSufficientBalance(balance: string, amount: string): void {
-  if (toUnits(balance) < toUnits(amount)) {
-    throw new InsufficientBalanceError();
-  }
-}
-
-/**
- * Throws InvalidAmountError when crediting amount would exceed what DECIMAL(24,8) can store,
- * so the client gets 400 instead of a database overflow (500).
- */
-export function assertWithinBalanceCapacity(balance: string, amount: string): void {
-  if (toUnits(balance) + toUnits(amount) > MAX_STORABLE_UNITS) {
-    throw new InvalidAmountError(
-      `amount would push the balance above the maximum of ${fromUnits(MAX_STORABLE_UNITS)}`,
-    );
-  }
 }
