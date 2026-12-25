@@ -39,18 +39,23 @@ How the Insignia Crypto Wallet REST API and React Admin Dashboard ("Tech Test_FS
 - React + Vite + TypeScript + Ant Design + Axios + MUI X Charts (`@mui/x-charts` with `@mui/material`, `@emotion/react`, and `@emotion/styled` peer dependencies; only chart components are imported).
 - /login, AuthContext (only the JWT in localStorage, user in memory, GET /auth/me on reload), protected routes, forbidden screen with Sign Out, Axios Bearer and 401 interceptors.
 - Overview (KPI cards and charts from GET /admin/analytics/summary plus GET /top_users) and Transactions (server-side pagination, debounced search, filters, sorting, AbortController).
-- Frontend tests, Playwright E2E, final visual pass, README, architecture teaching brief, live deployment.
+- Frontend tests, final visual pass, README, architecture teaching brief, live deployment.
+
+### Phase 6 - Simplification
+- Simplify the schema usage, backend, frontend, and test suite while keeping every backend and frontend requirement and plus point.
+- Keep the Prisma schema and initial migration unchanged; simplify the admin seed; consolidate small backend files (domain errors, DTO helpers); remove redundant wrappers and dead code.
+- Keep pure-logic backend unit tests and all real-PostgreSQL integration suites; prune mock-heavy unit suites that duplicate them; consolidate frontend tests into four focused suites.
 
 ## 3. Backend verification (three layers)
 
-1. **Unit tests (Jest):** use cases with mocked domain repository ports, validation rules, error mapping, guards, config validation.
+1. **Unit tests (Jest):** pure, collaborator-free logic only: money math, Wallet invariants, amount, date range, analytics, and credential policies, JWT extraction, env validation, domain error mapping, and the OpenAPI document. Use cases, DTOs, guards, and wiring are verified by the integration tests.
 2. **Integration tests (throwaway PostgreSQL):** apply Prisma migrations to a disposable test database and exercise every endpoint over HTTP (happy and unhappy paths), status codes and shapes against openapi.yaml, concurrency, and DB CHECK constraints.
 3. **Deployed smoke harness (curl or script):** call the live API URL end to end and assert exact status codes and JSON shapes for the six Stoplight endpoints and the extensions.
 
 ## 4. Frontend verification
 
-1. **Component tests (Vitest + React Testing Library + MSW):** login validation and 401 handling, route guards, Sign Out, pagination/search/filter query parameters, stale-request aborts, Axios 401 redirect, chart rendering and empty states.
-2. **Playwright E2E (real headless browser):** @playwright/test driving the Google Chrome already installed on the build machine (channel: 'chrome', no browser download), against the deployed URL: login, transaction search/filter/pagination, chart rendering on the DOM.
+1. **Component tests (Vitest + React Testing Library + in-memory fake services injected through ServicesProvider):** login validation and 401 handling, route guards, Sign Out, pagination/search/filter query parameters, stale-request aborts, Axios 401 redirect, chart rendering and empty states.
+2. **Manual browser walkthrough:** login, transaction search/filter/pagination/sorting, and chart rendering checked by hand against the local API (and the deployed URL once it exists).
 3. **Final visual pass:** desktop and mobile layouts, loading/empty/error states, table and chart polish.
 
 ## 5. Definition of done per phase

@@ -106,7 +106,7 @@ flowchart TD
   Comps["components/ (AppLayout, ProtectedRoute, KPI Cards, MUI X Charts, AntD Table & Filters)"]
   Hooks["hooks/ (useAdminAnalytics, useAdminTransactions with AbortController)"]
   Ctx["context/ (ServicesProvider DI Container, AuthContext)"]
-  Svc["services/ (http-client Axios, auth/reports/admin APIs, TokenStorage)"]
+  Svc["services/ (http-client Axios, auth/admin APIs, TokenStorage)"]
   Types["types/ (OpenAPI TypeScript Contracts)"]
 
   Pages --> Comps
@@ -120,7 +120,7 @@ flowchart TD
 ```
 
 ### Frontend design highlights
-- **Dependency Injection via React Context:** `ServicesProvider` injects `tokenStorage`, `authApi`, `reportsApi`, and `adminApi`. Components and hooks read dependencies through `useServices()`, which lets Vitest + React Testing Library inject in-memory fakes with zero module-level mocking.
+- **Dependency Injection via React Context:** `ServicesProvider` injects `tokenStorage`, `authApi`, and `adminApi`. Components and hooks read dependencies through `useServices()`, which lets Vitest + React Testing Library inject in-memory fakes with zero module-level mocking.
 - **Token Security:** `LocalStorageTokenStorage` persists only the raw JWT string under one fixed key. The hydrated `AuthUser` object lives strictly in `AuthContext` memory, restored on reload via `GET /auth/me`.
 - **401 Handling:** The Axios response interceptor clears the token and notifies `AuthContext` on 401 from protected endpoints, while excluding `POST /auth/login` so invalid credential errors stay visible inline on the login form.
 - **Race-Condition Protection:** Every analytics and transaction request passes an `AbortController` signal. Rapid filter, search, sort, or page changes abort the in-flight request and ignore cancellation errors so stale responses never overwrite newer results.

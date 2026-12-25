@@ -2,7 +2,7 @@
 
 Living status for the Insignia Full-Stack take-home ("Tech Test_FS_OKTOBER 2024"). Update this file at the end of every phase (see [DEVELOPMENT_PLAYBOOK.md](./DEVELOPMENT_PLAYBOOK.md) section 1).
 
-Last updated: 20 Dec 2026, 18:55 (UTC+7, Asia/Jakarta)
+Last updated: 25 Dec 2026, 14:50 (UTC+7, Asia/Jakarta)
 
 ## Phase status
 
@@ -15,6 +15,7 @@ Last updated: 20 Dec 2026, 18:55 (UTC+7, Asia/Jakarta)
 | Phase 4 | Transaction queries and admin views | Done ([PR #4](https://github.com/rickvian/crypto-system/pull/4) open) |
 | Phase 4A | Frontend React guideline | Done ([PR #5](https://github.com/rickvian/crypto-system/pull/5) open) |
 | Phase 5 | Frontend dashboard and release | Done ([PR #6](https://github.com/rickvian/crypto-system/pull/6) open) |
+| Phase 6 | Simplification | Done ([PR #7](https://github.com/rickvian/crypto-system/pull/7) open) |
 
 ## Phase 1 - Foundation and database (Done)
 
@@ -295,6 +296,27 @@ Branch: `phase-4a-frontend-react-guideline` from `phase-4-queries-admin`, [PR #5
 5. Automated unit and integration tests (`backend/` Jest + Supertest/Postgres, `frontend/` Vitest + RTL)
 6. `docs/ARCHITECTURE_BRIEF.md` + `docs/diagrams/` (architecture teaching brief with Mermaid diagrams)
 
+## Phase 6 - Simplification (Done)
+
+Requested by Erick: simplify features, schema, frontend, and backend so the project fulfils the requirements and plus points without over-engineered schema, code, or low-value unit tests.
+
+### Requirement check
+- **Backend:** all 6 Stoplight endpoints (`POST /user`, `GET /balance`, `POST /topup`, `POST /transfer`, `GET /top_transactions_per_user`, `GET /top_users`) plus the extensions (`POST /auth/login`, `GET /auth/me`, `GET /admin/transactions`, `GET /admin/analytics/summary`, `GET /health`) keep their contract; NestJS, PostgreSQL, Prisma, clean architecture, Swagger UI, and balance never below 0 are unchanged.
+- **Frontend:** React, Ant Design, Axios, MUI X Charts, username/password login, paginated searchable/filterable/sortable transactions, and charts are unchanged.
+- **Schema:** `backend/prisma/schema.prisma` and `0001_init/migration.sql` were already minimal (2 tables, 2 enums, CHECK constraints, targeted indexes) and stay untouched.
+
+### Simplified
+- **Seed:** removed the test-only `SeedUserDelegate`, `PasswordHasher`, and injectable hash argument from `prisma/seed.ts`; the seed stays idempotent and reads `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `BCRYPT_ROUNDS`.
+- **Backend code:** merged the 9 files in `domain/errors/` into `domain.errors.ts`; inlined the balance and capacity checks in `Wallet.credit()` / `Wallet.debit()` and removed the unused bridge functions from `amount.policy.ts`; `GET /auth/me` now returns the user already loaded by `JwtStrategy` (removed `GetCurrentUserUseCase`, same `{ id, username, role }` response); folded `trim-string.ts` and `amount-number-options.ts` into `dto-helpers.ts`; `config/env.validation.ts` reuses `MaxUtf8Bytes`; removed the unused `Transaction` interface.
+- **Backend fix:** `GET /admin/transactions` caps `page` at 1000000, so huge page numbers return 400 instead of a database error.
+- **Frontend code:** moved `getTopUsers` into `admin.api.ts` (removed `reports.api.ts`), so `ServicesProvider` injects 3 services (`tokenStorage`, `authApi`, `adminApi`); removed the unused `handleUnauthorized` context value, the unused `children` branch in `ProtectedRoute`, the empty `ConfigProvider`, and a redundant login redirect check.
+- **Tests:** removed mock-heavy backend unit suites that duplicated the real-PostgreSQL integration suites (use cases with in-memory repositories, DTO decorator suites, seed, Prisma service, health controller, roles guard, app setup, JWT options). Kept the 10 pure-logic unit suites and all 9 integration suites, and added a `GET /health` 200 check and a `page=922337203685477600` 400 check. Consolidated frontend tests into 4 suites and added an empty-login validation test.
+
+### Verification
+- **Backend:** `npm run build`, `npm run lint`, `npm test` (10 suites, 85 unit tests), `npm run test:integration` (9 suites, 116 integration tests).
+- **Frontend:** `npm run build`, `npm run lint`, `npm test` (4 suites, 27 tests).
+- Every test is labelled `[happy path]`, `[unhappy path]`, or `[edge case]`.
+
 ## External blocker
 - Railway trial expired: pick the Free or Hobby plan at https://railway.com/account/billing before the live Postgres and API can be deployed. This is the only human action needed; local work continues without it.
 
@@ -307,3 +329,4 @@ Branch: `phase-4a-frontend-react-guideline` from `phase-4-queries-admin`, [PR #5
   - Phase 4: [PR #4](https://github.com/rickvian/crypto-system/pull/4) from `phase-4-queries-admin`
   - Phase 4A: [PR #5](https://github.com/rickvian/crypto-system/pull/5) from `phase-4a-frontend-react-guideline`
   - Phase 5: [PR #6](https://github.com/rickvian/crypto-system/pull/6) from `phase-5-frontend-dashboard`
+  - Phase 6: [PR #7](https://github.com/rickvian/crypto-system/pull/7) from `phase-6-simplification`

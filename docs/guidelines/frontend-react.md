@@ -109,7 +109,7 @@ export interface TokenStorage {
   clearToken(): void;
 }
 
-// services/admin-api.ts (auth and reports services follow the same shape)
+// services/admin.api.ts (auth.api.ts follows the same shape)
 export interface AdminApi {
   listTransactions(query: AdminTransactionsQuery, options?: { signal?: AbortSignal }): Promise<PaginatedTransactions>;
   getAnalyticsSummary(query: AnalyticsSummaryQuery, options?: { signal?: AbortSignal }): Promise<AnalyticsSummary>;
@@ -142,7 +142,7 @@ export function useServices(): Services {
 
 **Token security (TDD 7.6).** Only the JWT string is stored in \`localStorage\`, and only through \`TokenStorage\` (one fixed key). The hydrated \`user\` object (id, username, role) lives only in \`AuthContext\` memory: set from the \`POST /auth/login\` response and restored on reload through \`GET /auth/me\`. The Axios request interceptor reads the token from \`TokenStorage\`; the response interceptor clears it on 401 and sends the user to /login. \`AuthContext\` reads \`TokenStorage\` through \`useServices()\`.
 
-**Testing with fakes.** Tests build in-memory fakes that implement the same interfaces and pass them as \`value\`, so no module-level \`vi.mock\` of Axios or \`localStorage\` is needed. MSW can still serve HTTP when the real Axios client is under test.
+**Testing with fakes.** Tests build in-memory fakes that implement the same interfaces and pass them as \`value\`, so no module-level \`vi.mock\` of Axios or \`localStorage\` is needed. The real Axios client is tested directly in `services/http-client.test.ts`.
 \`\`\`tsx
 const fakeTokens = new Map<string, string>();
 const tokenStorage: TokenStorage = {
@@ -165,7 +165,7 @@ render(
 - Chart data comes from \`GET /admin/analytics/summary\` (daily volume, type breakdown) and \`GET /top_users\`; render loading, empty, and error states around each chart.
 
 ## 5. Frontend testing and Phase 5 PR checklist
-Every \`it\`/\`test\` description carries \`[happy path]\`, \`[unhappy path]\`, or \`[edge case]\` (testing.md section 1). Frontend tests use Vitest, React Testing Library, and MSW (STANDARDS.md section 6).
+Every \`it\`/\`test\` description carries \`[happy path]\`, \`[unhappy path]\`, or \`[edge case]\` (testing.md section 1). Frontend tests use Vitest, React Testing Library, and in-memory fake services.
 
 Phase 5 PR checklist:
 - [ ] State updates that depend on previous state use functional updaters.

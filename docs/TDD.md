@@ -395,7 +395,7 @@ Every case below is a named automated test. Backend integration tests run agains
 - Env validation: valid env passes; missing DATABASE_URL, JWT_SECRET shorter than 32 characters, and non-numeric BCRYPT_ROUNDS fail at startup.
 - GET /health returns 200.
 
-**Frontend (Vitest, React Testing Library, MSW)**
+**Frontend (Vitest, React Testing Library, in-memory fake services injected through ServicesProvider)**
 
 - Login: success navigates to the dashboard; wrong credentials show an error; empty fields show validation messages.
 - Route guards: logged-out visitors are redirected to /login; non-admins see the forbidden state.
@@ -403,7 +403,7 @@ Every case below is a named automated test. Backend integration tests run agains
 - Charts: render with data and handle empty data (SVG output queried in the DOM).
 - Axios: a 401 response clears the token and redirects to /login; the request interceptor sends Authorization: Bearer <token>.
 - Session: localStorage holds only the JWT; reload restores the user through GET /auth/me; Sign Out in the header and on the forbidden screen clears localStorage and redirects to /login.
-- Browser E2E: Playwright drives the real dashboard (login, search, filter, pagination, charts), as described in DEVELOPMENT_PLAYBOOK.md.
+- Manual walkthrough: login, search, filter, pagination, sorting, and charts are checked by hand in the browser against the local API.
 
 ### 7.12 Deployment plan
 - **Environment:** DATABASE_URL, JWT_SECRET (at least 32 characters), JWT_EXPIRES_IN (default 24h), ADMIN_USERNAME, ADMIN_PASSWORD, BCRYPT_ROUNDS (default 10), CORS_ORIGIN, and VITE_API_BASE_URL for the dashboard.

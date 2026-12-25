@@ -53,7 +53,7 @@ The layer table and rules live in [guidelines/backend.md](./guidelines/backend.m
 ## 6. Testing requirements
 - Every endpoint and use case has happy-path and unhappy-path tests (status codes from the Stoplight spec and openapi.yaml).
 - Backend: Jest unit tests with mocked ports; integration tests against a throwaway PostgreSQL database with real migrations; concurrency tests for transfers.
-- Frontend: Vitest + React Testing Library + MSW; Playwright E2E against the deployed dashboard.
+- Frontend: Vitest + React Testing Library with in-memory fake services; manual browser walkthrough of the dashboard.
 - A phase is not done until build (0 TypeScript errors), lint, and all tests pass.
 
 ## 7. Verification rules before reporting a phase

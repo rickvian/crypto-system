@@ -5,7 +5,7 @@ Full-stack take-home assignment for Insignia ("Tech Test_FS_OKTOBER 2024"):
 - **Backend:** Crypto wallet REST API built with Node.js, NestJS 11, TypeScript (strict), PostgreSQL 16, and Prisma 6, implementing the 6 Insignia Stoplight endpoints plus 4 additive auth and admin endpoints.
 - **Frontend:** React 19 + Vite + TypeScript admin dashboard built with Ant Design (`antd`), Axios, React Router, and MUI X Charts (`@mui/x-charts`).
 
-> Status: all phases (Phase 1 through Phase 5) are complete. See [docs/PROGRESS.md](docs/PROGRESS.md) for phase history and PR links.
+> Status: all phases (Phase 1 through Phase 6) are complete. See [docs/PROGRESS.md](docs/PROGRESS.md) for phase history and PR links. The live deployment URL (plus point) is pending the Railway plan choice; the API and dashboard run locally with the steps below.
 
 ## Prerequisites
 
@@ -95,8 +95,8 @@ Open `http://localhost:5173` and sign in with the seeded admin account (`admin` 
 cd backend
 npm run build
 npm run lint
-npm test                # Jest unit tests (184 tests across 21 suites)
-npm run test:integration # PostgreSQL integration tests (115 tests across 9 suites; requires Postgres)
+npm test                # Jest unit tests (85 tests across 10 suites)
+npm run test:integration # PostgreSQL integration tests (116 tests across 9 suites; requires Postgres)
 ```
 
 ### Frontend
@@ -105,7 +105,7 @@ npm run test:integration # PostgreSQL integration tests (115 tests across 9 suit
 cd frontend
 npm run build
 npm run lint
-npm test                # Vitest + React Testing Library tests (22 tests across 4 suites)
+npm test                # Vitest + React Testing Library tests (27 tests across 4 suites)
 ```
 
 ## Environment Variables
@@ -151,7 +151,7 @@ npm test                # Vitest + React Testing Library tests (22 tests across 
 │   ├── .env.example             # Frontend environment template
 │   └── src/
 │       ├── types/               # OpenAPI TypeScript contracts
-│       ├── services/            # TokenStorage, Axios HTTP client, auth/reports/admin APIs
+│       ├── services/            # TokenStorage, Axios HTTP client, auth/admin APIs
 │       ├── context/             # ServicesProvider (DI) and AuthContext
 │       ├── hooks/               # useAdminAnalytics and useAdminTransactions (AbortController)
 │       ├── components/          # AppLayout, ProtectedRoute, KPI cards, MUI X Charts, table & filters
