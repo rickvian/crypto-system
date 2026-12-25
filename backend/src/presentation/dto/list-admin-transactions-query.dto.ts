@@ -16,11 +16,12 @@ const SORT_ORDERS: readonly SortOrder[] = ['asc', 'desc'];
 
 /** Query DTO for GET /admin/transactions (docs/openapi.yaml). */
 export class ListAdminTransactionsQueryDto {
-  @ApiPropertyOptional({ minimum: 1, default: 1 })
+  @ApiPropertyOptional({ minimum: 1, maximum: 1000000, default: 1 })
   @IsOptional()
   @ParseQueryInt()
   @IsInt()
   @Min(1)
+  @Max(1000000)
   page?: number;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 10 })
