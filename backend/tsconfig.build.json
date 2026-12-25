@@ -8,7 +8,6 @@
     "test",
     "dist",
     "prisma",
-    "**/*spec.ts",
-    "src/**/testing/**"
+    "**/*spec.ts"
   ]
 }
