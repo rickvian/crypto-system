@@ -2,7 +2,6 @@ import { createContext, ReactNode, useContext, useMemo } from 'react';
 import { AdminApi, createAdminApi } from '../services/admin.api';
 import { AuthApi, createAuthApi } from '../services/auth.api';
 import { createHttpClient } from '../services/http-client';
-import { createReportsApi, ReportsApi } from '../services/reports.api';
 import { LocalStorageTokenStorage, TokenStorage } from '../services/token-storage';
 
 export type UnauthorizedHandler = () => void;
@@ -10,7 +9,6 @@ export type UnauthorizedHandler = () => void;
 export interface Services {
   tokenStorage: TokenStorage;
   authApi: AuthApi;
-  reportsApi: ReportsApi;
   adminApi: AdminApi;
   registerUnauthorizedHandler?: (handler: UnauthorizedHandler) => () => void;
 }
@@ -29,7 +27,6 @@ export function createDefaultServices(): Services {
   return {
     tokenStorage,
     authApi: createAuthApi(client),
-    reportsApi: createReportsApi(client),
     adminApi: createAdminApi(client),
     registerUnauthorizedHandler: (handler: UnauthorizedHandler) => {
       unauthorizedHandlers.add(handler);

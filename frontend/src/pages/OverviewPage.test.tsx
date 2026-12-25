@@ -31,7 +31,7 @@ describe('OverviewPage', () => {
       { days: 30 },
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
-    expect(bundle.services.reportsApi.getTopUsers).toHaveBeenCalledTimes(1);
+    expect(bundle.services.adminApi.getTopUsers).toHaveBeenCalledTimes(1);
 
     await user.click(screen.getByText('7 Days'));
 
@@ -54,8 +54,6 @@ describe('OverviewPage', () => {
             { type: 'TRANSFER' as const, count: 0, volume: 0 },
           ],
         })),
-      },
-      reportsApi: {
         getTopUsers: vi.fn(async () => []),
       },
     });
@@ -80,8 +78,7 @@ describe('OverviewPage', () => {
     const getTopUsers = vi.fn().mockResolvedValue(SAMPLE_TOP_USERS);
 
     const bundle = createFakeServices({
-      adminApi: { getAnalyticsSummary },
-      reportsApi: { getTopUsers },
+      adminApi: { getAnalyticsSummary, getTopUsers },
     });
 
     render(

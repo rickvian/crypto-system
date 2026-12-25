@@ -12,7 +12,7 @@ export interface UseAdminAnalyticsResult {
 }
 
 export function useAdminAnalytics(days: number): UseAdminAnalyticsResult {
-  const { adminApi, reportsApi } = useServices();
+  const { adminApi } = useServices();
   const [summary, setSummary] = useState<AdminAnalyticsSummary | null>(null);
   const [topUsers, setTopUsers] = useState<TopUser[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -30,7 +30,7 @@ export function useAdminAnalytics(days: number): UseAdminAnalyticsResult {
 
     Promise.all([
       adminApi.getAnalyticsSummary({ days }, { signal: controller.signal }),
-      reportsApi.getTopUsers({ signal: controller.signal }),
+      adminApi.getTopUsers({ signal: controller.signal }),
     ])
       .then(([summaryData, topUsersData]) => {
         if (controller.signal.aborted) {
@@ -49,7 +49,7 @@ export function useAdminAnalytics(days: number): UseAdminAnalyticsResult {
       });
 
     return () => controller.abort();
-  }, [adminApi, reportsApi, days, reloadNonce]);
+  }, [adminApi, days, reloadNonce]);
 
   return { summary, topUsers, loading, error, retry };
 }

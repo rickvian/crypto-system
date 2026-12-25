@@ -5,6 +5,7 @@ import {
   AdminTransactionsResponse,
   AnalyticsSummaryQuery,
   RequestOptions,
+  TopUser,
 } from '../types/api';
 
 export interface AdminApi {
@@ -16,6 +17,8 @@ export interface AdminApi {
     query?: AnalyticsSummaryQuery,
     options?: RequestOptions,
   ): Promise<AdminAnalyticsSummary>;
+  /** GET /top_users: top 10 users by outbound transfer value, for the Overview chart. */
+  getTopUsers(options?: RequestOptions): Promise<TopUser[]>;
 }
 
 function buildTransactionParams(query: AdminTransactionsQuery): Record<string, string | number> {
@@ -51,6 +54,13 @@ export function createAdminApi(client: AxiosInstance): AdminApi {
       const params = query?.days !== undefined ? { days: query.days } : undefined;
       const response = await client.get<AdminAnalyticsSummary>('/admin/analytics/summary', {
         params,
+        signal: options?.signal,
+      });
+      return response.data;
+    },
+
+    async getTopUsers(options?: RequestOptions): Promise<TopUser[]> {
+      const response = await client.get<TopUser[]>('/top_users', {
         signal: options?.signal,
       });
       return response.data;

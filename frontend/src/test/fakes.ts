@@ -2,7 +2,6 @@ import { vi } from 'vitest';
 import { Services, UnauthorizedHandler } from '../context/services-context';
 import { AdminApi } from '../services/admin.api';
 import { AuthApi } from '../services/auth.api';
-import { ReportsApi } from '../services/reports.api';
 import { TokenStorage } from '../services/token-storage';
 import {
   AdminAnalyticsSummary,
@@ -93,7 +92,6 @@ export interface FakeServicesBundle {
 export function createFakeServices(overrides?: {
   initialToken?: string | null;
   authApi?: Partial<AuthApi>;
-  reportsApi?: Partial<ReportsApi>;
   adminApi?: Partial<AdminApi>;
 }): FakeServicesBundle {
   const tokenStorage = createMemoryTokenStorage(overrides?.initialToken ?? null);
@@ -105,14 +103,10 @@ export function createFakeServices(overrides?: {
     ...overrides?.authApi,
   };
 
-  const reportsApi: ReportsApi = {
-    getTopUsers: vi.fn(async () => SAMPLE_TOP_USERS),
-    ...overrides?.reportsApi,
-  };
-
   const adminApi: AdminApi = {
     listTransactions: vi.fn(async () => SAMPLE_TRANSACTIONS),
     getAnalyticsSummary: vi.fn(async () => SAMPLE_SUMMARY),
+    getTopUsers: vi.fn(async () => SAMPLE_TOP_USERS),
     ...overrides?.adminApi,
   };
 
@@ -120,7 +114,6 @@ export function createFakeServices(overrides?: {
     services: {
       tokenStorage,
       authApi,
-      reportsApi,
       adminApi,
       registerUnauthorizedHandler: (handler: UnauthorizedHandler) => {
         handlers.add(handler);
