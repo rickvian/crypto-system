@@ -1,4 +1,3 @@
-import { ConfigProvider } from 'antd';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/AppLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -29,15 +28,13 @@ export interface AppProps {
 
 export function App({ services }: AppProps) {
   return (
-    <ConfigProvider>
-      <ServicesProvider value={services}>
-        <AuthProvider>
-          <BrowserRouter>
-            <AppRoutes />
-          </BrowserRouter>
-        </AuthProvider>
-      </ServicesProvider>
-    </ConfigProvider>
+    <ServicesProvider value={services}>
+      <AuthProvider>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </AuthProvider>
+    </ServicesProvider>
   );
 }
 

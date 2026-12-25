@@ -1,13 +1,8 @@
 import { Button, Result, Spin } from 'antd';
-import { ReactNode } from 'react';
 import { Navigate, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
 
-export interface ProtectedRouteProps {
-  children?: ReactNode;
-}
-
-export function ProtectedRoute({ children }: ProtectedRouteProps) {
+export function ProtectedRoute() {
   const { status, isAuthenticated, isAdmin, user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -62,5 +57,5 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     );
   }
 
-  return children ? <>{children}</> : <Outlet />;
+  return <Outlet />;
 }

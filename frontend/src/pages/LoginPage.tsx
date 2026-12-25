@@ -6,12 +6,12 @@ import { useAuth } from '../context/auth-context';
 import { LoginRequest } from '../types/api';
 
 export function LoginPage() {
-  const { status, isAuthenticated, login } = useAuth();
+  const { status, login } = useAuth();
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  if (status === 'authenticated' && isAuthenticated) {
+  if (status === 'authenticated') {
     return <Navigate to="/" replace />;
   }
 

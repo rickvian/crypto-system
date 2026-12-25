@@ -20,7 +20,6 @@ export interface AuthContextValue {
   isAdmin: boolean;
   login(credentials: LoginRequest): Promise<AuthUser>;
   logout(): void;
-  handleUnauthorized(): void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -107,7 +106,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       isAdmin,
       login,
       logout: clearSession,
-      handleUnauthorized: clearSession,
     }),
     [user, status, isAuthenticated, isAdmin, login, clearSession],
   );
