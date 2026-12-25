@@ -4,7 +4,6 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { PASSWORD_HASHER } from '../application/ports/password-hasher.port';
 import { TOKEN_SERVICE } from '../application/ports/token-service.port';
-import { GetCurrentUserUseCase } from '../application/use-cases/get-current-user.use-case';
 import { LoginUseCase } from '../application/use-cases/login.use-case';
 import { EnvironmentVariables } from '../config/env.validation';
 import { BcryptPasswordHasher } from '../infrastructure/security/bcrypt-password-hasher';
@@ -36,7 +35,6 @@ import { AuthController } from '../presentation/controllers/auth.controller';
     { provide: TOKEN_SERVICE, useClass: JwtTokenService },
     JwtStrategy,
     LoginUseCase,
-    GetCurrentUserUseCase,
   ],
   exports: [PASSWORD_HASHER, TOKEN_SERVICE],
 })
