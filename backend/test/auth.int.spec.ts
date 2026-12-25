@@ -42,6 +42,13 @@ describe('Auth endpoints (real PostgreSQL)', () => {
     return authorization === undefined ? req : req.set('Authorization', authorization);
   };
 
+  describe('GET /health', () => {
+    it('returns 200 when the API and database are reachable [happy path]', async () => {
+      const res = await request(app.getHttpServer()).get('/health').expect(200);
+      expect(res.body).toMatchObject({ status: 'ok' });
+    });
+  });
+
   describe('POST /auth/login', () => {
     it('logs in the seeded admin and returns 200 { token, user } with role ADMIN [happy path]', async () => {
       const res = await login(ADMIN).expect(200);

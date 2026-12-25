@@ -207,6 +207,7 @@ describe('Phase 4 admin query endpoints (real PostgreSQL)', () => {
         'fromDate=2026-02-30',
         'fromDate=2026-12-20&toDate=2026-12-10',
         'unknownParam=1',
+        'page=922337203685477600',
       ];
       for (const qs of invalidQueries) {
         await http()
