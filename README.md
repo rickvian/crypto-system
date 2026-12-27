@@ -124,7 +124,7 @@ Open `http://localhost:5173` (or the preview URL printed by Vite) and sign in wi
 - `GET /auth/me` - Restore authenticated user session (`id`, `username`, `role`), returns `200`
 - `GET /admin/transactions` - Paginated, searchable, filterable, sortable ledger (`ADMIN` role required), returns `200`
 - `GET /admin/analytics/summary` - KPI totals, zero-filled UTC daily volume, and type breakdown (`ADMIN` role required), returns `200`
-- `GET /health` - Service health probe, returns `200 { status: "ok" }`
+- `GET /health` - Service health probe, returns `200 { status: "ok", database: "up" }`
 
 ### Sample `curl` walkthrough (populate demo data)
 
