@@ -1,0 +1,7 @@
+flowchart TD
+    admin[Administrator browser] --> spa[Admin Dashboard<br/>React, Vite, Ant Design, MUI X Charts]
+    client[Wallet user or API client] -->|HTTPS JSON, Authorization header| api[Wallet API<br/>NestJS, Prisma]
+    spa -->|Axios over HTTPS, Authorization Bearer token| api
+    api -->|Serves /api/docs| swagger[Swagger UI]
+    api -->|SQL through Prisma| db[(PostgreSQL<br/>users, transactions)]
+    seed[Seed script] --> db

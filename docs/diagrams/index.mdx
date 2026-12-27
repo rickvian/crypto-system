@@ -1,0 +1,231 @@
+---
+title: Insignia Tech Test - Architecture Diagrams
+---
+
+# Insignia Tech Test - Architecture Diagrams
+
+Core diagrams from `../TDD.md`. Each `.mmd` file is the standalone Mermaid source. The blocks below render in any MDX setup with Mermaid support (Docusaurus with `@docusaurus/theme-mermaid`, VS Code Markdown Preview Mermaid, GitHub).
+
+## 01. C4 System Context
+
+Source file: `./01-c4-system-context.mmd`
+
+```mermaid
+flowchart TD
+    walletUser[Wallet user or API client] -->|Register, balance, topup, transfer, reports| system[Insignia Crypto Wallet System]
+    admin[Administrator] -->|Log in, browse transactions, view charts| system
+    reviewer[Reviewer] -->|Read API contract| swagger[Swagger UI at /api/docs]
+    swagger --> system
+```
+
+## 02. C4 Container
+
+Source file: `./02-c4-container.mmd`
+
+```mermaid
+flowchart TD
+    admin[Administrator browser] --> spa[Admin Dashboard<br/>React, Vite, Ant Design, MUI X Charts]
+    client[Wallet user or API client] -->|HTTPS JSON, Authorization header| api[Wallet API<br/>NestJS, Prisma]
+    spa -->|Axios over HTTPS, Authorization Bearer token| api
+    api -->|Serves /api/docs| swagger[Swagger UI]
+    api -->|SQL through Prisma| db[(PostgreSQL<br/>users, transactions)]
+    seed[Seed script] --> db
+```
+
+## 03. Clean Architecture Layers
+
+Source file: `./03-clean-architecture-layers.mmd`
+
+```mermaid
+flowchart LR
+  Client[React dashboard or API client] --> P[Presentation<br/>Controllers, DTOs, JwtAuthGuard, RolesGuard, Filters]
+  P --> A[Application<br/>Use cases and services]
+  A --> D[Domain<br/>Entities, repository ports, domain errors]
+  I[Infrastructure<br/>Prisma repositories, Prisma client, bcrypt, JWT signing with @nestjs/jwt] -. implements ports .-> D
+  A -. calls ports .-> I
+  I --> DB[(PostgreSQL)]
+```
+
+## 04. Entity-Relationship Diagram
+
+Source file: `./04-erd.mmd`
+
+```mermaid
+erDiagram
+  users ||--o{ transactions : "sends (from_user_id)"
+  users ||--o{ transactions : "receives (to_user_id)"
+
+  users {
+    uuid id PK
+    varchar_64 username UK
+    varchar_72 password_hash "nullable"
+    user_role role "USER or ADMIN, default USER"
+    decimal_24_8 balance "CHECK balance >= 0, default 0"
+    timestamptz created_at
+    timestamptz updated_at
+  }
+
+  transactions {
+    uuid id PK
+    transaction_type type "TOPUP or TRANSFER"
+    decimal_24_8 amount "CHECK amount > 0"
+    uuid from_user_id FK "nullable, null for TOPUP"
+    uuid to_user_id FK
+    timestamptz created_at
+  }
+```
+
+## 05. Sequence - POST /user
+
+Source file: `./05-seq-registration.mmd`
+
+```mermaid
+sequenceDiagram
+    actor Client
+    participant Controller as UserController
+    participant UseCase as RegisterUserUseCase
+    participant DB as PostgreSQL
+    participant JWT as JwtService (@nestjs/jwt)
+    Client->>Controller: POST /user { username, password? }
+    Controller->>Controller: Validate DTO (400 on failure)
+    Controller->>UseCase: register(username, password?)
+    UseCase->>UseCase: Hash optional password with bcrypt (cost BCRYPT_ROUNDS)
+    UseCase->>DB: INSERT users (balance 0, role USER)
+    alt Username already exists (unique violation)
+        DB-->>UseCase: Unique constraint error
+        UseCase-->>Controller: UsernameTakenError
+        Controller-->>Client: 409 Username already exists
+    else Inserted
+        UseCase->>JWT: Sign { sub, username, role } with HS256 (exp from JWT_EXPIRES_IN)
+        JWT-->>UseCase: JWT
+        UseCase-->>Controller: token
+        Controller-->>Client: 201 { token }
+    end
+```
+
+## 06. Sequence - POST /topup
+
+Source file: `./06-seq-topup.mmd`
+
+```mermaid
+sequenceDiagram
+    actor Client
+    participant Guard as JwtAuthGuard
+    participant Controller as WalletController
+    participant UseCase as TopupUseCase
+    participant DB as PostgreSQL
+    Client->>Controller: POST /topup { amount }, Authorization
+    Controller->>Guard: Verify JWT (HS256 only), expiry, and that sub user exists
+    alt Missing, invalid, or expired JWT, non-Bearer scheme, or deleted user
+        Guard-->>Client: 401 User token not valid
+    else Valid token
+        Controller->>Controller: Validate amount (0 < amount < 10000000, max 8 decimals)
+        alt Invalid amount
+            Controller-->>Client: 400 Invalid topup amount
+        else Valid amount
+            Controller->>UseCase: topup(userId, amount)
+            UseCase->>DB: BEGIN
+            UseCase->>DB: UPDATE users SET balance = balance + amount WHERE id = userId
+            UseCase->>DB: INSERT transactions (TOPUP, from_user_id NULL, to_user_id userId)
+            UseCase->>DB: COMMIT
+            UseCase-->>Controller: done
+            Controller-->>Client: 204 No Content
+        end
+    end
+```
+
+## 07. Sequence - POST /transfer with row locking
+
+Source file: `./07-seq-transfer-row-lock.mmd`
+
+```mermaid
+sequenceDiagram
+    actor Sender
+    participant Guard as JwtAuthGuard
+    participant Controller as WalletController
+    participant UseCase as TransferUseCase
+    participant DB as PostgreSQL
+    Sender->>Controller: POST /transfer { to_username, amount }, Authorization
+    Controller->>Guard: Verify JWT (HS256 only), expiry, and that sub user exists
+    alt Missing, invalid, or expired JWT, non-Bearer scheme, or deleted user
+        Guard-->>Sender: 401 Unauthorized
+    else Valid token
+        Controller->>Controller: Validate body
+        alt Invalid amount
+            Controller-->>Sender: 400 Bad Request
+        else Valid body
+            Controller->>UseCase: transfer(senderId, to_username, amount)
+            UseCase->>DB: BEGIN
+            UseCase->>DB: SELECT id FROM users WHERE username = to_username
+            alt Recipient not found
+                UseCase->>DB: ROLLBACK
+                UseCase-->>Sender: 404 Destination user not found
+            else Recipient is sender
+                UseCase->>DB: ROLLBACK
+                UseCase-->>Sender: 400 Bad Request (self-transfer)
+            else Recipient found
+                UseCase->>DB: SELECT id, balance FROM users WHERE id IN (sender, recipient) ORDER BY id FOR UPDATE
+                alt Sender balance < amount
+                    UseCase->>DB: ROLLBACK
+                    UseCase-->>Sender: 400 Insufficient balance
+                else Sufficient balance
+                    UseCase->>DB: UPDATE users SET balance = balance - amount (sender)
+                    UseCase->>DB: UPDATE users SET balance = balance + amount (recipient)
+                    UseCase->>DB: INSERT transactions (TRANSFER, from sender, to recipient)
+                    UseCase->>DB: COMMIT
+                    UseCase-->>Controller: done
+                    Controller-->>Sender: 204 No Content
+                end
+            end
+        end
+    end
+```
+
+## 08. Sequence - Admin login, transactions and analytics
+
+Source file: `./08-seq-admin-analytics.mmd`
+
+```mermaid
+sequenceDiagram
+    actor Admin
+    participant UI as React Admin Dashboard
+    participant API as NestJS API
+    participant DB as PostgreSQL
+    participant JWT as JwtService (@nestjs/jwt)
+    Admin->>UI: Enter username and password
+    UI->>API: POST /auth/login { username, password }
+    API->>DB: SELECT user by username
+    API->>API: bcrypt.compare(password, password_hash)
+    alt Invalid credentials
+        API-->>UI: 401 Invalid credentials
+        UI-->>Admin: Show "Invalid username or password"
+    else Valid credentials
+        API->>JWT: Sign { sub, username, role } with HS256 (exp from JWT_EXPIRES_IN)
+        JWT-->>API: JWT
+        API-->>UI: 200 { token, user }
+        UI->>UI: Store only the JWT in localStorage, keep user in AuthContext memory
+        alt user.role is not ADMIN
+            UI-->>Admin: Show forbidden state with Sign Out button
+        else role is ADMIN
+            par Overview data
+                UI->>API: GET /admin/analytics/summary?days=30
+                API->>DB: Aggregate totals, zero-filled daily volume, type breakdown
+                API-->>UI: 200 summary
+            and Top users chart
+                UI->>API: GET /top_users
+                API->>DB: USER rows LEFT JOIN outbound TRANSFER sums
+                API-->>UI: 200 [{ username, transacted_value }]
+            end
+            UI-->>Admin: KPI cards and charts
+            Admin->>UI: Open Transactions, search, filter, change page
+            UI->>UI: Abort the previous request (AbortController)
+            UI->>API: GET /admin/transactions?page=..&search=..&type=.. (with abort signal)
+            API->>DB: Count and page query with joins to users
+            API-->>UI: 200 { data, meta }
+            UI-->>Admin: Paginated table
+            Admin->>UI: Click Sign Out
+            UI->>UI: Clear localStorage and redirect to /login
+        end
+    end
+```
+

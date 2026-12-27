@@ -1,0 +1,41 @@
+sequenceDiagram
+    actor Admin
+    participant UI as React Admin Dashboard
+    participant API as NestJS API
+    participant DB as PostgreSQL
+    participant JWT as JwtService (@nestjs/jwt)
+    Admin->>UI: Enter username and password
+    UI->>API: POST /auth/login { username, password }
+    API->>DB: SELECT user by username
+    API->>API: bcrypt.compare(password, password_hash)
+    alt Invalid credentials
+        API-->>UI: 401 Invalid credentials
+        UI-->>Admin: Show "Invalid username or password"
+    else Valid credentials
+        API->>JWT: Sign { sub, username, role } with HS256 (exp from JWT_EXPIRES_IN)
+        JWT-->>API: JWT
+        API-->>UI: 200 { token, user }
+        UI->>UI: Store only the JWT in localStorage, keep user in AuthContext memory
+        alt user.role is not ADMIN
+            UI-->>Admin: Show forbidden state with Sign Out button
+        else role is ADMIN
+            par Overview data
+                UI->>API: GET /admin/analytics/summary?days=30
+                API->>DB: Aggregate totals, zero-filled daily volume, type breakdown
+                API-->>UI: 200 summary
+            and Top users chart
+                UI->>API: GET /top_users
+                API->>DB: USER rows LEFT JOIN outbound TRANSFER sums
+                API-->>UI: 200 [{ username, transacted_value }]
+            end
+            UI-->>Admin: KPI cards and charts
+            Admin->>UI: Open Transactions, search, filter, change page
+            UI->>UI: Abort the previous request (AbortController)
+            UI->>API: GET /admin/transactions?page=..&search=..&type=.. (with abort signal)
+            API->>DB: Count and page query with joins to users
+            API-->>UI: 200 { data, meta }
+            UI-->>Admin: Paginated table
+            Admin->>UI: Click Sign Out
+            UI->>UI: Clear localStorage and redirect to /login
+        end
+    end

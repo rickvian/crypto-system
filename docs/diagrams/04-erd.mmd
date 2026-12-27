@@ -1,0 +1,22 @@
+erDiagram
+  users ||--o{ transactions : "sends (from_user_id)"
+  users ||--o{ transactions : "receives (to_user_id)"
+
+  users {
+    uuid id PK
+    varchar_64 username UK
+    varchar_72 password_hash "nullable"
+    user_role role "USER or ADMIN, default USER"
+    decimal_24_8 balance "CHECK balance >= 0, default 0"
+    timestamptz created_at
+    timestamptz updated_at
+  }
+
+  transactions {
+    uuid id PK
+    transaction_type type "TOPUP or TRANSFER"
+    decimal_24_8 amount "CHECK amount > 0"
+    uuid from_user_id FK "nullable, null for TOPUP"
+    uuid to_user_id FK
+    timestamptz created_at
+  }

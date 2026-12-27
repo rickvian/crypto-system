@@ -1,0 +1,40 @@
+sequenceDiagram
+    actor Sender
+    participant Guard as JwtAuthGuard
+    participant Controller as WalletController
+    participant UseCase as TransferUseCase
+    participant DB as PostgreSQL
+    Sender->>Controller: POST /transfer { to_username, amount }, Authorization
+    Controller->>Guard: Verify JWT (HS256 only), expiry, and that sub user exists
+    alt Missing, invalid, or expired JWT, non-Bearer scheme, or deleted user
+        Guard-->>Sender: 401 Unauthorized
+    else Valid token
+        Controller->>Controller: Validate body
+        alt Invalid amount
+            Controller-->>Sender: 400 Bad Request
+        else Valid body
+            Controller->>UseCase: transfer(senderId, to_username, amount)
+            UseCase->>DB: BEGIN
+            UseCase->>DB: SELECT id FROM users WHERE username = to_username
+            alt Recipient not found
+                UseCase->>DB: ROLLBACK
+                UseCase-->>Sender: 404 Destination user not found
+            else Recipient is sender
+                UseCase->>DB: ROLLBACK
+                UseCase-->>Sender: 400 Bad Request (self-transfer)
+            else Recipient found
+                UseCase->>DB: SELECT id, balance FROM users WHERE id IN (sender, recipient) ORDER BY id FOR UPDATE
+                alt Sender balance < amount
+                    UseCase->>DB: ROLLBACK
+                    UseCase-->>Sender: 400 Insufficient balance
+                else Sufficient balance
+                    UseCase->>DB: UPDATE users SET balance = balance - amount (sender)
+                    UseCase->>DB: UPDATE users SET balance = balance + amount (recipient)
+                    UseCase->>DB: INSERT transactions (TRANSFER, from sender, to recipient)
+                    UseCase->>DB: COMMIT
+                    UseCase-->>Controller: done
+                    Controller-->>Sender: 204 No Content
+                end
+            end
+        end
+    end

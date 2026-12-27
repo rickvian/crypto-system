@@ -1,0 +1,21 @@
+sequenceDiagram
+    actor Client
+    participant Controller as UserController
+    participant UseCase as RegisterUserUseCase
+    participant DB as PostgreSQL
+    participant JWT as JwtService (@nestjs/jwt)
+    Client->>Controller: POST /user { username, password? }
+    Controller->>Controller: Validate DTO (400 on failure)
+    Controller->>UseCase: register(username, password?)
+    UseCase->>UseCase: Hash optional password with bcrypt (cost BCRYPT_ROUNDS)
+    UseCase->>DB: INSERT users (balance 0, role USER)
+    alt Username already exists (unique violation)
+        DB-->>UseCase: Unique constraint error
+        UseCase-->>Controller: UsernameTakenError
+        Controller-->>Client: 409 Username already exists
+    else Inserted
+        UseCase->>JWT: Sign { sub, username, role } with HS256 (exp from JWT_EXPIRES_IN)
+        JWT-->>UseCase: JWT
+        UseCase-->>Controller: token
+        Controller-->>Client: 201 { token }
+    end
