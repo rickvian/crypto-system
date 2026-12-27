@@ -10,9 +10,11 @@ Full-stack take-home assignment for Insignia ("Tech Test_FS_OKTOBER 2024"):
 ## Prerequisites
 
 - **Node.js** 20+ and **npm**
-- **Docker** and **Docker Compose** (for the local PostgreSQL 16 container), or an existing local PostgreSQL 16+ instance
+- **Docker** and **Docker Compose** (used by `backend/docker-compose.yml` to run the local PostgreSQL 16 database), or an existing local PostgreSQL 16+ instance
 
 ## Quick Start (Backend - Port 9000)
+
+Note: `backend/docker-compose.yml` defines the PostgreSQL `db` service only. Run every backend command below from inside the `backend/` directory.
 
 ### 1. Install dependencies
 
@@ -51,10 +53,19 @@ npm run db:seed
 - `npm run db:migrate` applies Prisma migrations (creating `users` and `transactions` tables, non-negative balance `CHECK` constraints, positive amount `CHECK` constraints, and indexes).
 - `npm run db:seed` idempotently creates the seeded admin account from `ADMIN_USERNAME` and `ADMIN_PASSWORD` (default `admin` / `admin12345`).
 
-### 5. Run the API
+### 5. Build and run the API
+
+**Development (watch mode):**
 
 ```bash
 npm run start:dev
+```
+
+**Production build and start:**
+
+```bash
+npm run build
+npm run start:prod
 ```
 
 Once running on port `9000`:
@@ -73,19 +84,79 @@ cp .env.example .env
 
 `frontend/.env.example` sets `VITE_API_BASE_URL=http://localhost:9000`.
 
-### 2. Run the React Admin Dashboard
+### 2. Build and run the React Admin Dashboard
+
+**Development:**
 
 ```bash
 npm run dev
 ```
 
-Open `http://localhost:5173` and sign in with the seeded admin account (`admin` / `admin12345`).
+**Production build and preview:**
+
+```bash
+npm run build
+npm run preview
+```
+
+Open `http://localhost:5173` (or the preview URL printed by Vite) and sign in with the seeded admin account (`admin` / `admin12345`).
 
 ### Frontend features
 - **Login (`/login`):** Username/password authentication against `POST /auth/login` with required-field validation and inline 401 error feedback.
 - **Session security:** Stores only the JWT in `localStorage`; user profile lives in `AuthContext` memory and restores on reload via `GET /auth/me`. Non-admin accounts receive a `403` screen with a Sign Out button.
 - **Overview (`/`):** KPI summary cards, zero-filled daily volume line chart, transaction type breakdown doughnut chart (`GET /admin/analytics/summary`), and top users bar chart (`GET /top_users`), with 7/14/30-day window switching.
 - **Transactions (`/transactions`):** Server-side paginated Ant Design table (`GET /admin/transactions`) with debounced username search, transaction type filter, UTC date range filter, column sorting, and `AbortController` cancellation for stale requests.
+
+## API Endpoints and Quick Walkthrough
+
+### Endpoint summary
+
+**Stoplight spec endpoints (6):**
+- `POST /user` - Register a user by `username` (optional `password`), returns `201 { token }`
+- `GET /balance` - Read caller's wallet balance (`Authorization` token), returns `200 { balance }`
+- `POST /topup` - Deposit funds (`0 < amount < 10000000`), returns `204`
+- `POST /transfer` - Transfer funds to `to_username` (balance stays `>= 0`), returns `204`
+- `GET /top_transactions_per_user` - Top 10 transfers for caller by absolute value (debits negative), returns `200`
+- `GET /top_users` - Top 10 `USER`-role accounts by total outbound transfer value, returns `200`
+
+**Additive extensions and health (5):**
+- `POST /auth/login` - Username/password login for dashboard or users with a password, returns `200 { token, user }`
+- `GET /auth/me` - Restore authenticated user session (`id`, `username`, `role`), returns `200`
+- `GET /admin/transactions` - Paginated, searchable, filterable, sortable ledger (`ADMIN` role required), returns `200`
+- `GET /admin/analytics/summary` - KPI totals, zero-filled UTC daily volume, and type breakdown (`ADMIN` role required), returns `200`
+- `GET /health` - Service health probe, returns `200 { status: "ok" }`
+
+### Sample `curl` walkthrough (populate demo data)
+
+Run these commands after starting the backend so the admin dashboard has sample transactions to display:
+
+```bash
+# 1. Register two users and capture Alice's token
+ALICE_TOKEN=$(curl -s -X POST http://localhost:9000/user \
+  -H "Content-Type: application/json" \
+  -d '{"username":"alice"}' | node -e "console.log(JSON.parse(require('fs').readFileSync(0,'utf8')).token)")
+
+curl -s -X POST http://localhost:9000/user \
+  -H "Content-Type: application/json" \
+  -d '{"username":"bob"}'
+
+# 2. Top up Alice's wallet by 500
+curl -i -X POST http://localhost:9000/topup \
+  -H "Authorization: Bearer $ALICE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"amount":500}'
+
+# 3. Transfer 125.5 from Alice to Bob
+curl -i -X POST http://localhost:9000/transfer \
+  -H "Authorization: Bearer $ALICE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"to_username":"bob","amount":125.5}'
+
+# 4. Read Alice's balance, top transactions, and overall top users
+curl -s http://localhost:9000/balance -H "Authorization: Bearer $ALICE_TOKEN"
+curl -s http://localhost:9000/top_transactions_per_user -H "Authorization: Bearer $ALICE_TOKEN"
+curl -s http://localhost:9000/top_users -H "Authorization: Bearer $ALICE_TOKEN"
+```
 
 ## Running Automated Tests
 
@@ -95,9 +166,11 @@ Open `http://localhost:5173` and sign in with the seeded admin account (`admin` 
 cd backend
 npm run build
 npm run lint
-npm test                # Jest unit tests (85 tests across 10 suites)
+npm test                 # Jest unit tests (85 tests across 10 suites)
 npm run test:integration # PostgreSQL integration tests (116 tests across 9 suites; requires Postgres)
 ```
+
+For `npm run test:integration`, the test harness creates and drops isolated temporary databases using `TEST_DATABASE_ADMIN_URL` (defaults to `postgresql://wallet:wallet@localhost:5432/postgres`, matching `backend/docker-compose.yml`). If you use a custom PostgreSQL instance, set `TEST_DATABASE_ADMIN_URL` to a connection string whose role is allowed to run `CREATE DATABASE`.
 
 ### Frontend
 
@@ -105,7 +178,7 @@ npm run test:integration # PostgreSQL integration tests (116 tests across 9 suit
 cd frontend
 npm run build
 npm run lint
-npm test                # Vitest + React Testing Library tests (27 tests across 4 suites)
+npm test                 # Vitest + React Testing Library tests (27 tests across 4 suites)
 ```
 
 ## Environment Variables
@@ -117,6 +190,7 @@ npm test                # Vitest + React Testing Library tests (27 tests across 
 | `NODE_ENV` | `development` | `development`, `test`, or `production` |
 | `PORT` | `9000` | HTTP port for the NestJS API |
 | `DATABASE_URL` | `postgresql://wallet:wallet@localhost:5432/wallet?schema=public` | Matches `backend/docker-compose.yml` |
+| `TEST_DATABASE_ADMIN_URL` | `postgresql://wallet:wallet@localhost:5432/postgres` | Optional; used by `npm run test:integration` to create/drop temp test databases |
 | `JWT_SECRET` | `insignia-practice-local-jwt-secret-key-2026-dev-only` | Required; minimum 32 characters (HS256) |
 | `JWT_EXPIRES_IN` | `24h` | JWT lifetime |
 | `ADMIN_USERNAME` | `admin` | Username for the seeded admin account |
