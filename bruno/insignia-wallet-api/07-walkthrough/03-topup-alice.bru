@@ -1,0 +1,31 @@
+meta {
+  name: 03 POST topup alice
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/topup
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{aliceToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "amount": {{defaultTopupAmount}}
+  }
+}
+
+tests {
+  test("[happy] 204 no body", function() {
+    expect(res.status).to.equal(204);
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: GET admin transactions as USER [unhappy 403]
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/transactions
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+tests {
+  test("[unhappy] 403 non-admin", function() {
+    expect(res.status).to.equal(403);
+  });
+}

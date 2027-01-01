@@ -1,0 +1,24 @@
+meta {
+  name: 10 GET admin analytics summary
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/admin/analytics/summary?days=30
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("[happy] 200 totals and dailyVolume", function() {
+    expect(res.status).to.equal(200);
+    expect(res.body.totals).to.be.an("object");
+    expect(res.body.dailyVolume).to.be.an("array");
+    expect(res.body.typeBreakdown).to.be.an("array");
+  });
+}

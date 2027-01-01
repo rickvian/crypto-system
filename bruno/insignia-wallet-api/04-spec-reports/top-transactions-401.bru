@@ -1,0 +1,17 @@
+meta {
+  name: GET top_transactions no auth [unhappy 401]
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/top_transactions_per_user
+  body: none
+  auth: none
+}
+
+tests {
+  test("[unhappy] 401", function() {
+    expect(res.status).to.equal(401);
+  });
+}

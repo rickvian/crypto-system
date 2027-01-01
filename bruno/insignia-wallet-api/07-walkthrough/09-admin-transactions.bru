@@ -1,0 +1,24 @@
+meta {
+  name: 09 GET admin transactions
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/admin/transactions?page=1&limit=10&search={{aliceUsername}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("[happy] 200 paginated shape", function() {
+    expect(res.status).to.equal(200);
+    expect(res.body.data).to.be.an("array");
+    expect(res.body.meta).to.have.property("page", 1);
+    expect(res.body.meta).to.have.property("total");
+  });
+}

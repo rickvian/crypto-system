@@ -1,0 +1,22 @@
+meta {
+  name: GET top_transactions topup-only user [edge empty]
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/top_transactions_per_user
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{soloToken}}
+}
+
+tests {
+  test("[edge] 200 empty array (topups excluded)", function() {
+    expect(res.status).to.equal(200);
+    expect(res.body).to.deep.equal([]);
+  });
+}

@@ -1,0 +1,32 @@
+meta {
+  name: 04 POST transfer alice to bob
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/transfer
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{aliceToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "to_username": "{{bobUsername}}",
+    "amount": {{defaultTransferAmount}}
+  }
+}
+
+tests {
+  test("[happy] 204", function() {
+    expect(res.status).to.equal(204);
+  });
+}

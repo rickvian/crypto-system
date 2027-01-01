@@ -5,7 +5,25 @@ Full-stack take-home assignment for Insignia ("Tech Test_FS_OKTOBER 2024"):
 - **Backend:** Crypto wallet REST API built with Node.js, NestJS 11, TypeScript (strict), PostgreSQL 16, and Prisma 6, implementing the 6 Insignia Stoplight endpoints plus 4 additive auth and admin endpoints.
 - **Frontend:** React 19 + Vite + TypeScript admin dashboard built with Ant Design (`antd`), Axios, React Router, and MUI X Charts (`@mui/x-charts`).
 
-> Status: all phases (Phase 1 through Phase 6) are complete. See [docs/PROGRESS.md](docs/PROGRESS.md) for phase history and PR links. The live deployment URL (plus point) is pending the Railway plan choice; the API and dashboard run locally with the steps below.
+> Status: all phases (Phase 1 through Phase 6) are complete. See [docs/PROGRESS.md](docs/PROGRESS.md) for phase history and PR links. For submission gaps and reviewer caveats, see [docs/SUBMISSION_CHECKLIST.md](docs/SUBMISSION_CHECKLIST.md). Deploy steps (including Railway **Free** tier) are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Live demo (fill in after deploy)
+
+| | URL |
+|---|---|
+| API | _TBD - e.g. `https://your-api.up.railway.app`_ |
+| Swagger | _API URL_`/api/docs` |
+| Admin dashboard | _TBD - e.g. Vercel or Railway Website_ |
+| Login | `admin` / password from `ADMIN_PASSWORD` used at seed time |
+
+After deploy, run `./scripts/smoke.sh` with `API_BASE_URL` set (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
+
+## API behavior notes (reviewers)
+
+- The **six Insignia Stoplight endpoints** are implemented as documented in [docs/openapi.yaml](docs/openapi.yaml). **Additive** dashboard APIs (`/auth/*`, `/admin/*`) are marked `[Extension]` in that file; they do not change Stoplight paths or status codes for valid payloads.
+- **Unknown JSON fields** on request bodies return **400** on all endpoints (global validation). Integration tests assert this for registration, topup, transfer, and login.
+- **`GET /top_transactions_per_user`** returns **TRANSFER** ledger rows only (credits and debits between users). **Topups are excluded**; a user with only topups gets `200` and `[]`. See [docs/TDD.md](docs/TDD.md) FR-6 and `backend/test/reports.int.spec.ts`.
+- **Charts:** the dashboard uses **MUI X Charts** (`@mui/x-charts`). The frontend brief allows any charting library (e.g. Chart.js or D3.js).
 
 ## Prerequisites
 
@@ -71,6 +89,7 @@ npm run start:prod
 Once running on port `9000`:
 - **Health check:** `curl -s http://localhost:9000/health`
 - **Swagger UI (OpenAPI docs):** open `http://localhost:9000/api/docs` in your browser (served directly from [docs/openapi.yaml](docs/openapi.yaml)).
+- **Logging:** HTTP and Nest logs use [Pino](https://getpino.io/) via `nestjs-pino`. In `NODE_ENV=development`, output is colorized through `pino-pretty`; production uses JSON logs at `info` level. `Authorization` headers are redacted.
 
 ## Quick Start (Frontend - Port 5173)
 
@@ -181,6 +200,23 @@ npm run lint
 npm test                 # Vitest + React Testing Library tests (27 tests across 4 suites)
 ```
 
+### Bruno API collection (manual / automated checks)
+
+Open `bruno/insignia-wallet-api` in [Bruno](https://www.usebruno.com/). Use the **local** environment, then run folder **07-walkthrough** (full Stoplight + admin flow) or the whole collection. See [bruno/insignia-wallet-api/README.md](bruno/insignia-wallet-api/README.md).
+
+### Smoke test (API running)
+
+```bash
+export API_BASE_URL=http://localhost:9000
+export ADMIN_USERNAME=admin
+export ADMIN_PASSWORD=admin12345
+./scripts/smoke.sh
+```
+
+## Dependencies and security
+
+`npm ci` in `backend/` and `frontend/` installs exact versions from each `package-lock.json`. Advisories may appear in `npm audit` output; upgrade dependencies after submission unless a fix is required for the demo.
+
 ## Environment Variables
 
 ### Backend (`backend/.env.example`)
@@ -211,6 +247,8 @@ npm test                 # Vitest + React Testing Library tests (27 tests across
 ├── .env.example                 # Root plain-text environment template
 ├── AGENTS.md                    # Context for incoming engineers and AI agents
 ├── README.md                    # Project setup and overview
+├── bruno/
+│   └── insignia-wallet-api/     # Bruno requests + tests for all API endpoints
 ├── backend/
 │   ├── .env.example             # Backend environment template
 │   ├── docker-compose.yml       # Local PostgreSQL 16 service
@@ -237,6 +275,8 @@ npm test                 # Vitest + React Testing Library tests (27 tests across
     ├── diagrams/                # Mermaid architecture diagrams
     ├── guidelines/              # Backend, frontend, React, testing, git, and architecture guidelines
     ├── DEVELOPMENT_PLAYBOOK.md  # Phase breakdown and verification plan
+    ├── DEPLOYMENT.md            # Railway/Vercel deploy and smoke verification
+    ├── SUBMISSION_CHECKLIST.md  # Assignment coverage, caveats, submission template
     ├── STANDARDS.md             # Coding, architecture, and commit standards
     └── PROGRESS.md              # Living phase status tracker
 ```
@@ -253,3 +293,5 @@ npm test                 # Vitest + React Testing Library tests (27 tests across
 | 6. Architecture Teaching Brief + Diagrams | [docs/ARCHITECTURE_BRIEF.md](docs/ARCHITECTURE_BRIEF.md) and [docs/diagrams/index.mdx](docs/diagrams/index.mdx) |
 | Engineering Guidelines | [docs/guidelines/backend.md](docs/guidelines/backend.md), [docs/guidelines/frontend-react.md](docs/guidelines/frontend-react.md), [docs/guidelines/testing.md](docs/guidelines/testing.md) |
 | Progress Tracker | [docs/PROGRESS.md](docs/PROGRESS.md) |
+| Submission checklist and gap fixes | [docs/SUBMISSION_CHECKLIST.md](docs/SUBMISSION_CHECKLIST.md) |
+| Deployment guide | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |

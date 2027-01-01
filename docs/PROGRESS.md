@@ -317,8 +317,9 @@ Requested by Erick: simplify features, schema, frontend, and backend so the proj
 - **Frontend:** `npm run build`, `npm run lint`, `npm test` (4 suites, 27 tests).
 - Every test is labelled `[happy path]`, `[unhappy path]`, or `[edge case]`.
 
-## External blocker
-- Railway trial expired: pick the Free or Hobby plan at https://railway.com/account/billing before the live Postgres and API can be deployed. This is the only human action needed; local work continues without it.
+## External blocker (live URL)
+- **Deploy:** follow [DEPLOYMENT.md](./DEPLOYMENT.md). Railway **Free** ($0/month, $5 usage credits, no card) is enough for API + Postgres; static dashboard on Railway Website or Vercel.
+- If a **30-day trial** ended, open https://railway.com/account/billing and select **Free** (or **Hobby** for always-on). Reviewers still need repo access if the GitHub repo is private.
 
 ## Repository
 - GitHub (private): https://github.com/rickvian/crypto-system

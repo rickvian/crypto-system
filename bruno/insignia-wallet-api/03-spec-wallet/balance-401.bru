@@ -1,0 +1,17 @@
+meta {
+  name: GET balance no token [unhappy 401]
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/balance
+  body: none
+  auth: none
+}
+
+tests {
+  test("[unhappy] 401", function() {
+    expect(res.status).to.equal(401);
+  });
+}

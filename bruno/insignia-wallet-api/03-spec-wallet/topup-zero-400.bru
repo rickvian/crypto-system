@@ -1,0 +1,31 @@
+meta {
+  name: POST topup amount zero [unhappy 400]
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/topup
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "amount": 0
+  }
+}
+
+tests {
+  test("[unhappy] 400", function() {
+    expect(res.status).to.equal(400);
+  });
+}

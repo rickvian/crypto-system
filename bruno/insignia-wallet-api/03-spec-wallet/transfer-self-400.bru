@@ -1,0 +1,41 @@
+meta {
+  name: POST transfer self [unhappy 400]
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/transfer
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+script:pre-request {
+  const t = bru.getVar("userToken");
+  if (!t) {
+    throw new Error("Run register-user-happy first to set userToken");
+  }
+  const payload = JSON.parse(atob(t.split(".")[1]));
+  bru.setVar("selfUsername", payload.username);
+}
+
+body:json {
+  {
+    "to_username": "{{selfUsername}}",
+    "amount": 1
+  }
+}
+
+tests {
+  test("[unhappy] 400 self-transfer", function() {
+    expect(res.status).to.equal(400);
+  });
+}

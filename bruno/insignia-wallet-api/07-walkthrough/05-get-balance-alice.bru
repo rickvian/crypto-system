@@ -1,0 +1,25 @@
+meta {
+  name: 05 GET balance alice
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/balance
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{aliceToken}}
+}
+
+tests {
+  test("[happy] 200 balance is number", function() {
+    expect(res.status).to.equal(200);
+    expect(res.body.balance).to.be.a("number");
+  });
+  test("[happy] balance after topup and transfer", function() {
+    expect(res.body.balance).to.equal(374.5);
+  });
+}

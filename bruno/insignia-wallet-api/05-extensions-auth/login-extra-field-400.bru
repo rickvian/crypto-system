@@ -1,0 +1,29 @@
+meta {
+  name: POST auth login extra field [unhappy 400]
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "username": "{{adminUsername}}",
+    "password": "{{adminPassword}}",
+    "remember": true
+  }
+}
+
+tests {
+  test("[unhappy] 400", function() {
+    expect(res.status).to.equal(400);
+  });
+}

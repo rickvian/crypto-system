@@ -1,0 +1,31 @@
+meta {
+  name: edge topup only [setup]
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/topup
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{soloToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "amount": 100
+  }
+}
+
+tests {
+  test("[setup] 204", function() {
+    expect(res.status).to.equal(204);
+  });
+}

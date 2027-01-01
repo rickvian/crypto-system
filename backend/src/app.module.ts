@@ -1,5 +1,9 @@
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { LoggerModule } from 'nestjs-pino';
 import { AppConfigModule } from './config/app-config.module';
+import { EnvironmentVariables } from './config/env.validation';
+import { buildLoggerModuleParams } from './config/logger.config';
 import { PrismaModule } from './infrastructure/prisma/prisma.module';
 import { AdminModule } from './modules/admin.module';
 import { AuthModule } from './modules/auth.module';
@@ -14,6 +18,12 @@ import { HealthController } from './presentation/controllers/health.controller';
 @Module({
   imports: [
     AppConfigModule,
+    LoggerModule.forRootAsync({
+      imports: [AppConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<EnvironmentVariables, true>) =>
+        buildLoggerModuleParams(config.get('NODE_ENV', { infer: true })),
+    }),
     PrismaModule,
     AuthModule,
     UserModule,

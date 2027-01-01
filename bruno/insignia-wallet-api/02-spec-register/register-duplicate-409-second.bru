@@ -1,0 +1,27 @@
+meta {
+  name: POST user duplicate again [unhappy 409]
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/user
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "username": "{{fixedDuplicateUsername}}"
+  }
+}
+
+tests {
+  test("[unhappy] 409 conflict", function() {
+    expect(res.status).to.equal(409);
+  });
+}

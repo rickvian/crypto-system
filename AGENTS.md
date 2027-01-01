@@ -20,10 +20,12 @@ Official brief (read-only, outside the repo): /workspace/coach/insignia-assignme
 | [docs/openapi.yaml](docs/openapi.yaml) | API contract; Swagger UI at /api/docs |
 | [docs/diagrams/index.mdx](docs/diagrams/index.mdx) | Mermaid diagrams (C4, layers, ERD, sequences) |
 | [docs/DEVELOPMENT_PLAYBOOK.md](docs/DEVELOPMENT_PLAYBOOK.md) | Five phases, tasks, verification approach |
+| [docs/SUBMISSION_CHECKLIST.md](docs/SUBMISSION_CHECKLIST.md) | Assignment coverage, caveats, submission template |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Live deploy (Railway Free, Vercel) and `scripts/smoke.sh` |
 | [docs/STANDARDS.md](docs/STANDARDS.md) | Coding, architecture, industry-standard defaults, commit and testing rules |
 | [docs/guidelines/](docs/guidelines/) | Per-area commit review checklists (`backend.md`, `database.md`, `frontend.md`, `testing.md`, `git-branching.md`) plus `frontend-react.md` (React patterns, frontend layering, DI) and `architecture.md` (bridge rule, decision log) |
 | backend/ | NestJS API (domain, application, infrastructure, presentation, config) |
-| frontend/ | React dashboard (Phase 5, not created yet) |
+| frontend/ | React admin dashboard (Vite, Ant Design, MUI X Charts) |
 
 ## How to work here
 1. **Phase-gate workflow:** build one phase at a time (see the playbook). When a phase is finished, update docs/PROGRESS.md, report the result, and wait for Erick's review before starting the next phase.

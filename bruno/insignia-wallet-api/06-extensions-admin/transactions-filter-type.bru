@@ -1,0 +1,26 @@
+meta {
+  name: GET admin transactions filter TOPUP [happy]
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin/transactions?type=TOPUP&limit=5
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("[happy] 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("[happy] rows are TOPUP when present", function() {
+    res.body.data.forEach(function(row) {
+      expect(row.type).to.equal("TOPUP");
+    });
+  });
+}

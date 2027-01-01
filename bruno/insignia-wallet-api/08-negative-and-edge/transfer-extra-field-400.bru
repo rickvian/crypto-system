@@ -1,0 +1,33 @@
+meta {
+  name: POST transfer unknown field [unhappy 400]
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/transfer
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "to_username": "bob",
+    "amount": 1,
+    "memo": "x"
+  }
+}
+
+tests {
+  test("[unhappy] 400", function() {
+    expect(res.status).to.equal(400);
+  });
+}

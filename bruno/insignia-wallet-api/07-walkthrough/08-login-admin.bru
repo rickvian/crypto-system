@@ -1,0 +1,36 @@
+meta {
+  name: 08 POST auth login admin
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "username": "{{adminUsername}}",
+    "password": "{{adminPassword}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 200 && res.body.token) {
+    bru.setVar("adminToken", res.body.token);
+  }
+}
+
+tests {
+  test("[happy] 200 token and user ADMIN", function() {
+    expect(res.status).to.equal(200);
+    expect(res.body.token).to.be.a("string");
+    expect(res.body.user.role).to.equal("ADMIN");
+  });
+}

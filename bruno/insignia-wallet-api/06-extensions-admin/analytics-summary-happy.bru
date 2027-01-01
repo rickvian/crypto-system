@@ -1,0 +1,22 @@
+meta {
+  name: GET admin analytics summary [happy]
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/admin/analytics/summary?days=7
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("[happy] 200 and 7 daily buckets", function() {
+    expect(res.status).to.equal(200);
+    expect(res.body.dailyVolume).to.have.length(7);
+  });
+}

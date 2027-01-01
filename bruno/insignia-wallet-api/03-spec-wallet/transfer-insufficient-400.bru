@@ -1,0 +1,32 @@
+meta {
+  name: POST transfer insufficient balance [unhappy 400]
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/transfer
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "to_username": "{{recipientUsername}}",
+    "amount": 99999999
+  }
+}
+
+tests {
+  test("[unhappy] 400 insufficient balance", function() {
+    expect(res.status).to.equal(400);
+  });
+}

@@ -1,0 +1,23 @@
+meta {
+  name: GET top_transactions [happy after walkthrough]
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/top_transactions_per_user
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{aliceToken}}
+}
+
+tests {
+  test("[happy] 200 array", function() {
+    expect(res.status).to.equal(200);
+    expect(res.body).to.be.an("array");
+    expect(res.body.length).to.be.at.most(10);
+  });
+}

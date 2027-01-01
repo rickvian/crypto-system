@@ -1,0 +1,24 @@
+meta {
+  name: GET auth me [happy]
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/auth/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("[happy] 200 profile", function() {
+    expect(res.status).to.equal(200);
+    expect(res.body.username).to.be.a("string").and.not.empty;
+    expect(res.body.role).to.equal("ADMIN");
+    expect(res.body.id).to.be.a("string");
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: GET auth me invalid token [unhappy 401]
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/auth/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: not.a.valid.jwt
+}
+
+tests {
+  test("[unhappy] 401", function() {
+    expect(res.status).to.equal(401);
+  });
+}

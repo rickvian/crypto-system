@@ -1,0 +1,36 @@
+meta {
+  name: POST transfer [happy]
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/transfer
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "to_username": "{{recipientUsername}}",
+    "amount": 2
+  }
+}
+
+script:pre-request {
+  // Ensure sender has funds (idempotent if already topped up)
+}
+
+tests {
+  test("[happy] 204", function() {
+    expect(res.status).to.equal(204);
+  });
+}

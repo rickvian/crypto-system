@@ -1,0 +1,37 @@
+meta {
+  name: edge register solo topup user [setup]
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/user
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "username": "bruno_solo_{{runId}}"
+  }
+}
+
+script:pre-request {
+  bru.setVar("runId", Date.now().toString());
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("soloToken", res.body.token);
+  }
+}
+
+tests {
+  test("[setup] 201", function() {
+    expect(res.status).to.equal(201);
+  });
+}

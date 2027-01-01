@@ -1,0 +1,21 @@
+meta {
+  name: GET admin analytics days=0 [unhappy 400]
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/admin/analytics/summary?days=0
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("[unhappy] 400", function() {
+    expect(res.status).to.equal(400);
+  });
+}

@@ -1,0 +1,28 @@
+meta {
+  name: 06 GET top_transactions_per_user
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/top_transactions_per_user
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{aliceToken}}
+}
+
+tests {
+  test("[happy] 200 array", function() {
+    expect(res.status).to.equal(200);
+    expect(res.body).to.be.an("array");
+  });
+  test("[happy] includes debit transfer to bob", function() {
+    const debit = res.body.find(function(row) {
+      return row.username === bru.getVar("bobUsername") && row.amount === -125.5;
+    });
+    expect(debit).to.exist;
+  });
+}

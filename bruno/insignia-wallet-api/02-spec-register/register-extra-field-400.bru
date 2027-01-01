@@ -1,0 +1,32 @@
+meta {
+  name: POST user unknown field [unhappy 400]
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/user
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "username": "bruno_extra_{{runId}}",
+    "nickname": "not-allowed"
+  }
+}
+
+script:pre-request {
+  bru.setVar("runId", Date.now().toString());
+}
+
+tests {
+  test("[unhappy] 400 bad request", function() {
+    expect(res.status).to.equal(400);
+  });
+}

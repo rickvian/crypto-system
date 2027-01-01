@@ -1,0 +1,32 @@
+meta {
+  name: POST register transfer recipient [setup]
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/user
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "username": "bruno_recv_{{runId}}"
+  }
+}
+
+script:pre-request {
+  bru.setVar("runId", Date.now().toString());
+  bru.setVar("recipientUsername", "bruno_recv_" + bru.getVar("runId"));
+}
+
+tests {
+  test("[setup] 201", function() {
+    expect(res.status).to.equal(201);
+  });
+}

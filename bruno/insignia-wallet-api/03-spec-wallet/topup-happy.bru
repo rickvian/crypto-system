@@ -1,0 +1,31 @@
+meta {
+  name: POST topup [happy]
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/topup
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "amount": 10.5
+  }
+}
+
+tests {
+  test("[happy] 204", function() {
+    expect(res.status).to.equal(204);
+  });
+}
